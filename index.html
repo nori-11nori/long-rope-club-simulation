@@ -1,0 +1,1908 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>長縄部シミュレーション</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+<style>
+:root {
+--bg: #e9f2f7;
+--card: #ffffff;
+--card2: #f2f7fa;
+--ink: #1d2b3a;
+--ink2: #54687c;
+--line: #d3e0e9;
+--accent: #f07300;
+--accent-ink: #ffffff;
+--green: #1f9d63;
+--red: #d64545;
+--gold: #e9a13b;
+--navy: #274b73;
+--shadow: 0 2px 10px rgba(29, 43, 58,.08);
+}
+@media (prefers-color-scheme: dark) {
+:root {
+--bg: #0f161d;
+--card: #1a242f;
+--card2: #222f3d;
+--ink: #e9f0f6;
+--ink2: #9db2c4;
+--line: #33465a;
+--accent: #ff8b2a;
+--green: #35c37f;
+--red: #ff7070;
+--gold: #f2b04e;
+--navy: #7aa7d9;
+--shadow: 0 2px 10px rgba(0, 0, 0,.35);
+}
+}
+* { box-sizing: border-box;}
+body {
+margin: 0;
+background: var(--bg);
+color: var(--ink);
+font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+-webkit-text-size-adjust: 100%;
+}
+button, input { font-family: inherit;}
+button { min-height: 44px; cursor: pointer;}
+.wrap { max-width: 880px; margin: 0 auto; padding: 12px 12px 40px;}
+
+/* ===== ステータス ===== */
+.stats {
+display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 10px;
+}
+.stat {
+background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+padding: 8px 10px; box-shadow: var(--shadow);
+}
+.stat.k { font-size: 11px; font-weight: 700; color: var(--ink2); letter-spacing:.04em;}
+.stat.v { font-size: 19px; font-weight: 800; line-height: 1.25; white-space: nowrap;}
+.stat.v small { font-size: 11px; font-weight: 700; color: var(--ink2);}
+.clubrow {
+display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap;
+}
+.clubrow label { font-size: 12px; font-weight: 700; color: var(--ink2);}
+.clubrow input {
+flex: 1 1 140px; min-height: 38px; border: 1px solid var(--line); border-radius: 9px;
+background: var(--card); color: var(--ink); padding: 6px 10px; font-size: 15px; font-weight: 700;
+}
+.mini-btn {
+border: 1px solid var(--line); background: var(--card); color: var(--ink);
+border-radius: 9px; padding: 6px 12px; font-size: 13px; font-weight: 700; min-height: 38px;
+}
+
+/* ===== ステージ ===== */
+.stage-card {
+background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+box-shadow: var(--shadow); overflow: hidden; margin-bottom: 10px;
+}
+.stage-wrap { position: relative;}
+canvas#scene { display: block; width: 100%; height: auto;}
+#gl canvas { display: block; width: 100%!important; height: auto!important;}
+.run-hud {
+position: absolute; top: 10px; left: 10px; right: 10px;
+display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+pointer-events: none;
+}
+.hud-box {
+background: rgba(13, 26, 38,.72); color: #fff; border-radius: 12px; padding: 7px 12px;
+backdrop-filter: blur(2px);
+}
+.hud-box.mode { font-size: 11px; font-weight: 700; opacity:.85;}
+.hud-box.count { font-size: 30px; font-weight: 800; line-height: 1.05;}
+.hud-box.count small { font-size: 13px;}
+.hud-box.pot { font-size: 14px; font-weight: 800; color: #ffd98a;}
+.hud-box.pot small { font-size: 11px; color: #fff; opacity:.8; font-weight: 700;}
+.stage-msg {
+min-height: 30px; display: flex; align-items: center; justify-content: center;
+padding: 6px 12px; font-weight: 800; font-size: 15px; text-align: center;
+background: var(--card2); border-top: 1px solid var(--line);
+}
+.stage-msg.hot { color: var(--accent);}
+.stage-msg.bad { color: var(--red);}
+.stage-msg.good { color: var(--green);}
+.stamina-row {
+display: flex; align-items: center; gap: 8px; padding: 8px 12px 10px; background: var(--card2);
+font-size: 12px; font-weight: 700; color: var(--ink2);
+}
+.stamina-bar { flex: 1; height: 12px; background: var(--line); border-radius: 99px; overflow: hidden;}
+.stamina-fill { height: 100%; width: 100%; background: var(--green); border-radius: 99px; transition: width.2s linear;}
+.stamina-fill.low { background: var(--red);}
+
+/* ===== テンポ ===== */
+.tempo-row {
+display: flex; align-items: center; gap: 8px; padding: 8px 12px 10px; background: var(--card2);
+font-size: 12px; font-weight: 700; color: var(--ink2); border-top: 1px solid var(--line); flex-wrap: wrap;
+}
+.tempo-bpm { font-size: 15px; font-weight: 800; color: var(--ink); white-space: nowrap;}
+.tempo-bpm small { font-size: 11px; color: var(--ink2); font-weight: 700;}
+.tempo-stage { background: var(--navy); color: #fff; font-size: 11px; font-weight: 800; border-radius: 99px; padding: 2px 9px; white-space: nowrap;}
+.tempo-stage.hot { background: var(--accent);}
+.tempo-beat { width: 10px; height: 10px; border-radius: 50%; background: var(--line); flex: 0 0 auto; transition: transform .08s, background .08s;}
+.tempo-beat.on { background: var(--accent); transform: scale(1.5);}
+.tempo-select {
+background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
+padding: 12px 14px; margin-bottom: 10px;
+}
+.tempo-select h2 { margin: 0 0 2px; font-size: 16px; font-weight: 800;}
+.tempo-select .sub { font-size: 12.5px; color: var(--ink2); margin: 0 0 10px; line-height: 1.55;}
+.tempo-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;}
+.tempo-btn {
+border: 2px solid var(--line); background: var(--card2); color: var(--ink); border-radius: 12px;
+padding: 9px 6px; font-weight: 800; font-size: 15px; line-height: 1.3;
+}
+.tempo-btn small { display: block; font-size: 11px; font-weight: 700; color: var(--ink2); margin-top: 2px; line-height: 1.4;}
+.tempo-btn.active { border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 1px var(--accent); }
+.tempo-btn.active small { color: var(--ink2);}
+.tempo-balance { margin-top: 10px; font-size: 12.5px; line-height: 1.55; color: var(--ink2);}
+.tempo-balance b { color: var(--ink);}
+.tempo-balance .warn { color: var(--red); font-weight: 800;}
+.tempo-balance .ok { color: var(--green); font-weight: 800;}
+.balance-bars { display: flex; flex-direction: column; gap: 5px; margin-top: 7px;}
+.balance-line { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700;}
+.balance-line span { flex: 0 0 86px;}
+.balance-track { flex: 1; height: 9px; background: var(--line); border-radius: 99px; overflow: hidden;}
+.balance-fill { height: 100%; border-radius: 99px; transition: width .25s;}
+.balance-fill.spin { background: var(--accent);}
+.balance-fill.jump { background: var(--green);}
+
+/* ===== 操作ボタン ===== */
+.controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px;}
+.big-btn {
+border: none; border-radius: 14px; padding: 12px 8px; font-weight: 800; font-size: 16px;
+color: #fff; box-shadow: var(--shadow); line-height: 1.3;
+}
+.big-btn small { display: block; font-size: 11px; font-weight: 700; opacity:.9;}
+.big-btn:disabled { opacity:.38; cursor: not-allowed; box-shadow: none;}
+.btn-practice { background: var(--green);}
+.btn-challenge { background: var(--accent);}
+.btn-daily { background: var(--navy);}
+.btn-bank { background: var(--accent); grid-column: 1 / -1; font-size: 19px; padding: 14px 8px;}
+.btn-stop { background: var(--card); color: var(--ink); border: 2px solid var(--line); grid-column: 1 / -1;}
+.mode-note { font-size: 12.5px; color: var(--ink2); line-height: 1.6; margin: 2px 2px 14px;}
+
+/* ===== カード共通 ===== */
+.card {
+background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+box-shadow: var(--shadow); padding: 14px; margin-bottom: 12px;
+}
+.card h2 { margin: 0 0 4px; font-size: 17px; font-weight: 800;}
+.card.sub { font-size: 12.5px; color: var(--ink2); margin: 0 0 10px; line-height: 1.55;}
+
+/* ===== 今日の挑戦 ===== */
+.daily-flex { display: flex; gap: 12px; align-items: center; flex-wrap: wrap;}
+.daily-info { flex: 1 1 220px;}
+.daily-info.cond { font-size: 19px; font-weight: 800;}
+.daily-info.cond span { color: var(--accent);}
+.daily-best { font-size: 13px; font-weight: 700; color: var(--ink2); margin-top: 2px;}
+.daily-best b { color: var(--ink); font-size: 16px;}
+
+/* ===== 強化 ===== */
+.upgrades { display: grid; grid-template-columns: 1fr 1fr; gap: 8px;}
+.up {
+border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--card2);
+display: flex; flex-direction: column; gap: 4px;
+}
+.up.name { font-weight: 800; font-size: 15px;}
+.up.name.lv { color: var(--accent); font-size: 13px; margin-left: 4px;}
+.up.eff { font-size: 12px; color: var(--ink2); line-height: 1.5; flex: 1;}
+.up button {
+border: none; border-radius: 10px; background: var(--navy); color: #fff;
+font-weight: 800; font-size: 14px; padding: 8px;
+}
+.up button:disabled { background: var(--line); color: var(--ink2); cursor: not-allowed;}
+.up.wide { grid-column: 1 / -1;}
+
+/* ===== 所持金バー（強化画面用） ===== */
+.money-bar {
+display: flex; justify-content: space-between; align-items: center; gap: 10px;
+background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+padding: 10px 14px; margin-bottom: 10px; box-shadow: var(--shadow);
+}
+.money-bar .mb-label { font-size: 13px; font-weight: 800; color: var(--ink2); letter-spacing: .03em; }
+.money-bar .mb-amount { font-size: 22px; font-weight: 800; line-height: 1; white-space: nowrap; }
+.money-bar .mb-amount small { font-size: 12px; font-weight: 700; color: var(--ink2); }
+.money-bar .mb-sub { font-size: 11.5px; font-weight: 700; color: var(--ink2); text-align: right; line-height: 1.4; }
+
+/* ===== 目標 ===== */
+.goals { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px;}
+.goals li {
+display: flex; align-items: center; gap: 10px; border: 1px solid var(--line);
+border-radius: 10px; padding: 8px 10px; background: var(--card2); font-size: 14px;
+}
+.goals li.mark {
+flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; display: flex;
+align-items: center; justify-content: center; font-weight: 800; font-size: 14px;
+background: var(--line); color: var(--ink2);
+}
+.goals li.done { border-color: var(--gold);}
+.goals li.done.mark { background: var(--gold); color: #fff;}
+.goals li.gtext { flex: 1; font-weight: 700;}
+.goals li.greward { font-size: 12px; font-weight: 800; color: var(--accent); white-space: nowrap;}
+.goals li.done.greward { color: var(--green);}
+
+/* ===== ログ ===== */
+.log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px;}
+.log li {
+font-size: 13.5px; line-height: 1.55; background: var(--card2); border: 1px solid var(--line);
+border-radius: 10px; padding: 8px 10px;
+}
+.log li b { color: var(--accent);}
+
+/* ===== 結果モーダル ===== */
+.overlay {
+position: fixed; inset: 0; background: rgba(10, 18, 26,.55);
+display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+}
+.overlay.open { display: flex;}
+.result-card {
+background: var(--card); color: var(--ink); border-radius: 18px; max-width: 430px; width: 100%;
+padding: 20px; box-shadow: 0 12px 40px rgba(0,0,0,.3); text-align: center;
+}
+.result-card.r-mode { font-size: 12px; font-weight: 800; color: var(--ink2); letter-spacing:.06em;}
+.result-card.r-big { font-size: 40px; font-weight: 800; line-height: 1.15; margin: 4px 0;}
+.result-card.r-big small { font-size: 17px;}
+.result-card.r-msg { font-size: 14.5px; line-height: 1.65; margin: 6px 0 4px;}
+.result-card.r-money { font-size: 17px; font-weight: 800; color: var(--accent); margin-bottom: 14px;}
+.result-card.r-new {
+display: inline-block; background: var(--gold); color: #fff; font-weight: 800; font-size: 13px;
+border-radius: 99px; padding: 3px 12px; margin-bottom: 8px;
+}
+.r-actions { display: flex; flex-direction: column; gap: 8px;}
+.r-actions a,.r-actions button {
+display: block; text-decoration: none; border-radius: 12px; padding: 12px; font-weight: 800;
+font-size: 15px; border: none; text-align: center;
+}
+.r-x { background: #000; color: #fff;}
+@media (prefers-color-scheme: dark) {.r-x { background: #fff; color: #000;}}
+.r-copy { background: var(--card2); color: var(--ink); border: 1px solid var(--line)!important;}
+.r-close { background: var(--accent); color: #fff;}
+
+/* ===== ガチャ・エース部員 ===== */
+.stat.v.dia { color: #1b9ec4; }
+@media (prefers-color-scheme: dark) { .stat.v.dia { color: #4fc3e8; } }
+.pull-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 6px; }
+.pull-btn {
+border: none; border-radius: 12px; padding: 12px 8px; font-weight: 800; font-size: 16px;
+color: #fff; background: var(--navy); box-shadow: var(--shadow); min-height: 54px; line-height: 1.35;
+}
+.pull-btn small { display: block; font-size: 11px; font-weight: 700; opacity: .9; }
+.pull-btn.ten { background: var(--gold); color: #43300a; }
+.pull-btn:disabled { opacity: .38; cursor: not-allowed; box-shadow: none; }
+.pity-note { font-size: 12px; color: var(--ink2); line-height: 1.55; margin: 4px 0 0; }
+.gacha-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-top: 10px; }
+.ace-card {
+border: 2px solid var(--line); border-radius: 12px; padding: 9px 7px; text-align: center;
+background: var(--card2);
+}
+.ace-card.SSR { border-color: var(--gold); background: var(--card); }
+.ace-card.SR { border-color: var(--navy); }
+.ace-card .rar {
+display: inline-block; font-size: 11px; font-weight: 800; border-radius: 99px;
+padding: 1px 9px; background: var(--line); color: var(--ink2); margin-bottom: 4px;
+}
+.ace-card.SSR .rar { background: var(--gold); color: #fff; }
+.ace-card.SR .rar { background: var(--navy); color: #fff; }
+.ace-card .aname { font-weight: 800; font-size: 14px; line-height: 1.3; }
+.ace-card .atitle { font-size: 11px; font-weight: 700; color: var(--ink2); }
+.ace-card .askill { font-size: 11.5px; color: var(--ink2); line-height: 1.45; margin-top: 3px; }
+.ace-card .anew { font-size: 12px; font-weight: 800; color: var(--accent); margin-top: 3px; }
+.gacha-x {
+display: block; text-align: center; text-decoration: none; border-radius: 12px;
+padding: 12px; font-weight: 800; font-size: 15px; margin-top: 10px;
+}
+.buff-summary { font-size: 13px; font-weight: 700; line-height: 1.6; color: var(--ink); margin: 0 0 10px; }
+.ace-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ace-list li {
+display: flex; align-items: center; gap: 9px; border: 1px solid var(--line);
+border-radius: 10px; padding: 8px 10px; background: var(--card2); font-size: 13.5px;
+}
+.ace-list li.SSR { border-color: var(--gold); }
+.ace-list li.SR { border-color: var(--navy); }
+.ace-list .rar {
+flex: 0 0 auto; font-size: 11px; font-weight: 800; border-radius: 99px; padding: 2px 8px;
+background: var(--line); color: var(--ink2);
+}
+.ace-list li.SSR .rar { background: var(--gold); color: #fff; }
+.ace-list li.SR .rar { background: var(--navy); color: #fff; }
+.ace-list .ainfo { flex: 1; line-height: 1.4; }
+.ace-list .ainfo b { font-size: 14px; }
+.ace-list .ainfo span { display: block; font-size: 11.5px; color: var(--ink2); }
+.ace-list .alv { flex: 0 0 auto; font-weight: 800; color: var(--accent); white-space: nowrap; }
+.ace-none { font-size: 13px; color: var(--ink2); line-height: 1.6; }
+
+/* ===== スマホ用タブ（PCでは非表示・全パネル表示） ===== */
+.mobile-tabs { display: none;}
+
+/* ===== スマホ優先レイアウト：プレイ画面を1画面に収め、他はタブ切替 ===== */
+@media (max-width: 640px) {
+.wrap { padding: 8px 8px 96px;}
+.panel { display: none;}
+.panel.active { display: block;}
+.mobile-tabs {
+display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+background: var(--card); border-top: 1px solid var(--line);
+padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -2px 10px rgba(29,43,58,.10);
+}
+.mobile-tabs button {
+flex: 1; min-height: 56px; border: none; background: none; color: var(--ink2);
+font-size: 14px; font-weight: 800; line-height: 1.25; padding: 6px 2px;
+}
+.mobile-tabs button small { display: block; font-size: 10.5px; font-weight: 700;}
+.mobile-tabs button.active { color: var(--accent);}
+/* ステータスは1行4列でコンパクトに（常に表示） */
+.stats { grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 6px;}
+.stat { padding: 6px 6px; border-radius: 10px;}
+.stat.k { font-size: 10px;}
+.stat.v { font-size: 14px;}
+.stat.v small { font-size: 10px;}
+.clubrow { margin-bottom: 6px; gap: 6px;}
+.clubrow input { min-height: 40px; font-size: 14px;}
+.mini-btn { min-height: 40px;}
+/* ステージまわりを詰める */
+.stage-card { margin-bottom: 8px; border-radius: 12px;}
+.stage-msg { min-height: 26px; font-size: 13.5px; padding: 5px 8px;}
+.stamina-row { padding: 6px 10px 7px; font-size: 11.5px;}
+.tempo-row { padding: 6px 10px 8px; font-size: 11.5px;}
+#tempo-note { display: none;}
+.tempo-bpm { font-size: 14px;}
+.hud-box.count { font-size: 23px;}
+.hud-box.pot { font-size: 13px;}
+.run-hud { top: 6px; left: 6px; right: 6px;}
+.hud-box { padding: 5px 9px; border-radius: 10px;}
+/* テンポ選択は要点だけ残して短く */
+.tempo-select { padding: 10px 12px; margin-bottom: 8px; border-radius: 12px;}
+.tempo-select h2 { font-size: 15px;}
+.tempo-select .sub { display: none;}
+.tempo-btns { gap: 6px;}
+.tempo-btn { min-height: 58px; font-size: 14.5px; padding: 8px 3px;}
+.tempo-btn small { font-size: 10.5px;}
+.tempo-balance { margin-top: 7px; font-size: 12px;}
+.balance-bars { display: none;}
+/* 操作ボタンは大きくタップしやすく、3つ横並びで高さを節約 */
+.controls { grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px;}
+.big-btn { min-height: 58px; font-size: 14.5px; padding: 9px 3px; border-radius: 12px;}
+.big-btn small { font-size: 10.5px;}
+#controls-run { grid-template-columns: 1fr;}
+.btn-bank { font-size: 17px; min-height: 60px;}
+.btn-stop { min-height: 48px; font-size: 14px;}
+.mode-note { display: none;}
+/* カード類もコンパクトに */
+.card { padding: 11px 12px; margin-bottom: 8px; border-radius: 12px;}
+.card h2 { font-size: 15.5px;}
+.card .sub { font-size: 12px;}
+.daily-info.cond { font-size: 16px;}
+.daily-best { font-size: 12.5px;}
+.upgrades { grid-template-columns: 1fr;}
+.up { padding: 9px 10px;}
+.up.name { font-size: 14.5px;}
+.up.eff { font-size: 12.5px;}
+.money-bar { position: sticky; top: 8px; z-index: 20; margin-bottom: 8px; padding: 9px 12px; border-radius: 12px; }
+.money-bar .mb-amount { font-size: 20px; }
+.money-bar .mb-sub { display: none; }
+.up button { min-height: 50px; font-size: 15px;}
+.goals li { font-size: 13.5px; padding: 7px 9px;}
+.log li { font-size: 13px;}
+.result-card.r-big { font-size: 33px;}
+.r-actions a,.r-actions button { min-height: 50px;}
+}
+
+/* ===== セーブ・リセット ===== */
+.save-zone { text-align: center; margin-top: 2px; }
+.reset-btn {
+border: 1px solid var(--line); background: none; color: var(--ink2);
+border-radius: 9px; padding: 6px 14px; font-size: 12.5px; font-weight: 700; min-height: 38px;
+}
+.reset-card .r-big { font-size: 22px; }
+.r-reset-go { background: var(--red); color: #fff; }
+.r-reset-cancel { background: var(--card2); color: var(--ink); border: 1px solid var(--line)!important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ステータス -->
+<div class="stats">
+<div class="stat"><div class="k">部費</div><div class="v">¥<span id="st-money">0</span></div></div>
+<div class="stat"><div class="k">部員</div><div class="v"><span id="st-members">0</span><small> / <span id="st-cap">0</span>人</small></div></div>
+<div class="stat"><div class="k">人気</div><div class="v"><span id="st-pop">0</span></div></div>
+<div class="stat"><div class="k">最高記録</div><div class="v"><span id="st-best">0</span><small> 回</small></div></div>
+<div class="stat"><div class="k">ダイヤ</div><div class="v dia">💎<span id="st-dia">0</span></div></div>
+</div>
+<div class="clubrow">
+<label for="club-name">部活名</label>
+<input id="club-name" type="text" value="長縄部" maxlength="12" />
+<button class="mini-btn" id="sound-btn" type="button">音：ON</button>
+</div>
+
+<div class="panel active" id="panel-play">
+<!-- ステージ -->
+<div class="stage-card">
+<div class="stage-wrap">
+<div id="gl"></div>
+<canvas id="scene" width="880" height="400"></canvas>
+<div class="run-hud">
+<div class="hud-box">
+<div class="mode" id="hud-mode">グラウンド</div>
+<div class="count"><span id="hud-count">0</span><small> 回</small></div>
+</div>
+<div class="hud-box" id="hud-pot-box" style="display:none">
+<div class="mode" id="hud-pot-label">この挑戦の稼ぎ</div>
+<div class="pot">¥<span id="hud-pot">0</span> <small id="hud-mult"></small></div>
+</div>
+</div>
+</div>
+<div class="stage-msg" id="stage-msg">グラウンドで長縄の練習中。さあ、回し始めよう！</div>
+<div class="stamina-row">
+<span>回し手のスタミナ</span>
+<div class="stamina-bar"><div class="stamina-fill" id="stamina-fill"></div></div>
+<span id="stamina-num">100%</span>
+</div>
+<div class="tempo-row">
+<span class="tempo-beat" id="tempo-beat"></span>
+<span>テンポ</span>
+<span class="tempo-bpm"><span id="tempo-bpm">―</span><small> 回/分</small></span>
+<span class="tempo-stage" id="tempo-stage">待機中</span>
+<span id="tempo-note" style="flex:1; min-width:120px;">縄が回る速さ。挑戦中はだんだん上がっていく</span>
+</div>
+</div>
+
+<!-- テンポ選択 -->
+<div class="tempo-select" id="tempo-select">
+<h2>今日のテンポ</h2>
+<p class="sub">回す速さを選んでからスタート。速いほど短時間でたくさん跳べて稼ぎも増えるけど、跳ぶ速さが追いつかないと引っかかりやすくなり、スタミナも早く減る。</p>
+<div class="tempo-btns">
+<button class="tempo-btn" type="button" data-tempo="slow">ゆっくり<small>速さ 0.7倍／稼ぎ 0.8倍<br />安全・長持ち</small></button>
+<button class="tempo-btn active" type="button" data-tempo="normal">ふつう<small>速さ 1.0倍／稼ぎ 1.0倍<br />バランス型</small></button>
+<button class="tempo-btn" type="button" data-tempo="fast">速い<small>速さ 1.5倍／稼ぎ 1.6倍<br />ハイリスク・ハイリターン</small></button>
+</div>
+<div class="tempo-balance" id="tempo-balance">―</div>
+<div class="balance-bars">
+<div class="balance-line"><span>回す速さ</span><div class="balance-track"><div class="balance-fill spin" id="bar-spin" style="width:10%"></div></div></div>
+<div class="balance-line"><span>跳ぶ速さ</span><div class="balance-track"><div class="balance-fill jump" id="bar-jump" style="width:10%"></div></div></div>
+</div>
+</div>
+
+<!-- 操作 -->
+<div class="controls" id="controls-idle">
+<button class="big-btn btn-practice" id="btn-practice" type="button">練習する<small>確実に部費が貯まる</small></button>
+<button class="big-btn btn-challenge" id="btn-challenge" type="button">記録挑戦<small>やめ時が勝負！</small></button>
+<button class="big-btn btn-daily" id="btn-daily" type="button">今日の挑戦<small>全員同じ条件</small></button>
+</div>
+<div class="controls" id="controls-run" style="display:none">
+<button class="big-btn btn-bank" id="btn-bank" type="button">ここで確定する（¥<span id="bank-amount">0</span>）</button>
+<button class="big-btn btn-stop" id="btn-stop" type="button">やめる</button>
+</div>
+<p class="mode-note">
+<b>練習</b>：1回跳ぶごとに「人数 × ¥3 × テンポ倍率」が部費に入る。引っかかっても稼ぎは減らない。<br />
+<b>記録挑戦</b>：稼ぎはその場では入らず貯まっていく。続けるほど倍率とテンポが上がるけど、引っかかると<b>半分</b>、縄が切れると<b>1/4</b>に。「ここで確定」を押せば全額ゲット。<br />
+<b>今日の挑戦</b>：日替わりで全員同じ人数・同じ条件。テンポは自分で選べる。記録をXで自慢しよう。<br />
+どのモードも、回数が増えるにつれて縄は少しずつ速くなる。<b>回す速さだけ上げて跳ぶ速さが追いつかないと、引っかかり率が跳ね上がる</b>ので、2つを揃えて育てよう。
+</p>
+
+<!-- 今日の挑戦 -->
+<div class="card">
+<h2>今日の挑戦</h2>
+<div class="daily-flex">
+<div class="daily-info">
+<div class="cond" id="daily-cond">―</div>
+<div class="daily-best">今日の自分のベスト：<b><span id="daily-best">0</span> 回</b></div>
+</div>
+</div>
+</div>
+
+</div><!-- /panel-play -->
+
+<div class="panel" id="panel-upgrade">
+<!-- 強化画面でも所持金が分かるように -->
+<div class="money-bar" id="money-bar-upgrade" aria-live="polite">
+<div>
+<div class="mb-label">現在の所持金（部費）</div>
+<div class="mb-amount">¥<span id="st-money-upgrade">0</span></div>
+</div>
+<div class="mb-sub">所持ダイヤ 💎<span id="st-dia-up">0</span><br />強化ボタンの金額と見比べて使おう</div>
+</div>
+<!-- 強化 -->
+<div class="card">
+<h2>部室（強化）</h2>
+<p class="sub">部費を使って部を強くしよう。人数を増やすには「縄の長さ」と「人気」の両方が必要。人気は記録挑戦の最高記録と目標達成で上がる。</p>
+<div class="upgrades">
+<div class="up">
+<div class="name">縄の長さ<span class="lv" id="lv-len">Lv.1</span></div>
+<div class="eff" id="eff-len">―</div>
+<button id="buy-len" type="button">強化する</button>
+</div>
+<div class="up">
+<div class="name">縄の強さ<span class="lv" id="lv-str">Lv.1</span></div>
+<div class="eff" id="eff-str">―</div>
+<button id="buy-str" type="button">強化する</button>
+</div>
+<div class="up">
+<div class="name">回し手の筋力<span class="lv" id="lv-mus">Lv.1</span></div>
+<div class="eff" id="eff-mus">―</div>
+<button id="buy-mus" type="button">強化する</button>
+</div>
+<div class="up">
+<div class="name">チームワーク<span class="lv" id="lv-team">Lv.1</span></div>
+<div class="eff" id="eff-team">―</div>
+<button id="buy-team" type="button">強化する</button>
+</div>
+<div class="up">
+<div class="name">回すスピード<span class="lv" id="lv-spin">Lv.1</span></div>
+<div class="eff" id="eff-spin">―</div>
+<button id="buy-spin" type="button">強化する</button>
+</div>
+<div class="up">
+<div class="name">飛ぶスピード<span class="lv" id="lv-jump">Lv.1</span></div>
+<div class="eff" id="eff-jump">―</div>
+<button id="buy-jump" type="button">強化する</button>
+</div>
+<div class="up wide">
+<div class="name">勧誘（部員を増やす）</div>
+<div class="eff" id="eff-recruit">―</div>
+<button id="buy-recruit" type="button">勧誘する</button>
+</div>
+</div>
+</div>
+
+</div><!-- /panel-upgrade -->
+
+<div class="panel" id="panel-gacha">
+<!-- ガチャ画面でもダイヤ数が分かるように -->
+<div class="money-bar" aria-live="polite">
+<div>
+<div class="mb-label">現在の所持ダイヤ</div>
+<div class="mb-amount">💎<span id="st-dia-gacha">0</span></div>
+</div>
+<div class="mb-sub">記録挑戦・目標達成・<br />今日の挑戦でもらえる</div>
+</div>
+<!-- ガチャ -->
+<div class="card">
+<h2>エースガチャ</h2>
+<p class="sub">ダイヤで引ける、特別な部員「エース」のガチャ。エースは1人1特技で、持っているだけで部全体にバフが効く。同じ子がダブったら特技がレベルアップ（最大Lv.5）。ダイヤは部費では買えない大会系のご褒美専用で、ガチャなしでも本編はちゃんと進められる（ガチャは加速装置）。</p>
+<div class="pull-btns">
+<button class="pull-btn" id="gacha-1" type="button">1回引く（💎3）</button>
+<button class="pull-btn ten" id="gacha-10" type="button">10連（💎30）<small>SR以上が1人確定</small></button>
+</div>
+<p class="pity-note" id="pity-note">―</p>
+<div class="gacha-results" id="gacha-results"></div>
+<div id="gacha-share" style="display:none">
+<a class="r-x gacha-x" id="gacha-x" href="#" target="_blank" rel="noopener">Xでガチャ結果を自慢する</a>
+</div>
+</div>
+
+<!-- 所持エース -->
+<div class="card">
+<h2>エース部員</h2>
+<p class="buff-summary" id="buff-summary">―</p>
+<ul class="ace-list" id="ace-list"></ul>
+</div>
+</div><!-- /panel-gacha -->
+
+<div class="panel" id="panel-goals">
+<!-- 目標 -->
+<div class="card">
+<h2>部の目標</h2>
+<p class="sub">記録挑戦で達成すると賞金と人気がもらえる。卒業シーズンは…まだ先の話。</p>
+<ul class="goals" id="goals-list"></ul>
+</div>
+
+<!-- ログ -->
+<div class="card">
+<h2>校内放送・部室ログ</h2>
+<ul class="log" id="log-list"></ul>
+</div>
+</div><!-- /panel-goals -->
+
+<div class="save-zone">
+<button class="reset-btn" id="reset-btn" type="button">データをリセット（最初から）</button>
+</div>
+</div>
+
+<!-- スマホ用タブ（スマホでのみ表示） -->
+<nav class="mobile-tabs" id="mobile-tabs">
+<button type="button" data-tab="play" class="active">あそぶ<small>跳ぶ・テンポ</small></button>
+<button type="button" data-tab="upgrade">強化<small>部室・勧誘</small></button>
+<button type="button" data-tab="gacha">ガチャ<small>エース部員</small></button>
+<button type="button" data-tab="goals">目標・ログ<small>記録と放送</small></button>
+</nav>
+
+<!-- 結果カード -->
+<div class="overlay" id="overlay">
+<div class="result-card">
+<div class="r-mode" id="r-mode">記録挑戦 結果</div>
+<div id="r-new-wrap"></div>
+<div class="r-big"><span id="r-people">0</span><small>人で</small> <span id="r-jumps">0</span><small>回</small></div>
+<p class="r-msg" id="r-msg"></p>
+<div class="r-money" id="r-money"></div>
+<div class="r-actions">
+<a class="r-x" id="r-x" href="#" target="_blank" rel="noopener">Xに結果を投稿する</a>
+<button class="r-copy" id="r-copy" type="button">結果テキストをコピー</button>
+<button class="r-close" id="r-close" type="button">部室に戻る</button>
+</div>
+</div>
+</div>
+
+<!-- リセット確認 -->
+<div class="overlay" id="reset-overlay">
+<div class="result-card reset-card">
+<div class="r-big">最初から始めますか？</div>
+<p class="r-msg">部費・ダイヤ・部員・強化レベル・記録・エース部員など、すべてのデータが消えて、最初の状態（飛ぶ人1人・部費¥100）に戻ります。この操作は取り消せません。</p>
+<div class="r-actions">
+<button class="r-reset-go" id="reset-go" type="button">リセットして最初から始める</button>
+<button class="r-reset-cancel" id="reset-cancel" type="button">やめる</button>
+</div>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* ================= 状態 ================= */
+var S = {
+money: 100,
+diamonds: 0, // ガチャ専用通貨（大会系の報酬でのみ入手）
+aces: {}, // エース部員 id -> 特技レベル(1〜5)
+pitySR: 0, // SR以上が出ていない連続回数（天井用）
+pitySSR: 0, // SSRが出ていない連続回数（天井用）
+members: 1,
+lv: { len: 1, str: 1, mus: 1, team: 1, spin: 1, jump: 1},
+best: 0, // 記録挑戦の最高回数
+totalJumps: 0,
+goalsDone: {},
+dailyBest: 0,
+sound: true,
+tempo: "normal", // slow | normal | fast（挑戦前に選ぶテンポ）
+run: null // 実行中のラン
+};
+
+var GOALS = [
+{ people: 2, jumps: 20, reward: 300},
+{ people: 4, jumps: 30, reward: 700},
+{ people: 6, jumps: 45, reward: 1500},
+{ people: 10, jumps: 60, reward: 3500},
+{ people: 14, jumps: 80, reward: 7000},
+{ people: 20, jumps: 100, reward: 14000},
+{ people: 26, jumps: 130, reward: 28000},
+{ people: 34, jumps: 180, reward: 60000}
+];
+
+/* ================= エース部員（ガチャ） ================= */
+/* skill: money=稼ぎ倍率 / trip=引っかかり率ダウン / stamina=スタミナ消費ダウン / tempo=速いテンポ対応
+   per は特技レベル1あたりの効果量 */
+var ACES = [
+{ id: "hikari", name: "星野ひかり", rar: "SSR", skill: "money", per: 0.12, title: "人気者エース", desc: "稼ぎ倍率アップ" },
+{ id: "ken", name: "疾風ケン", rar: "SSR", skill: "tempo", per: 1.0, title: "俊足エース", desc: "速いテンポでもついていける" },
+{ id: "goro", name: "鉄腕ゴロウ", rar: "SSR", skill: "stamina", per: 0.12, title: "タフガイ", desc: "スタミナ消費ダウン" },
+{ id: "mio", name: "リズム職人ミオ", rar: "SR", skill: "trip", per: 0.10, title: "リズムの達人", desc: "引っかかり率ダウン" },
+{ id: "sakura", name: "ムードメーカー さくら", rar: "SR", skill: "money", per: 0.08, title: "部の太陽", desc: "稼ぎ倍率アップ" },
+{ id: "yuta", name: "鉄壁ユウタ", rar: "SR", skill: "stamina", per: 0.08, title: "陰の回し手", desc: "スタミナ消費ダウン" },
+{ id: "taro", name: "元気印タロウ", rar: "R", skill: "money", per: 0.05, title: "盛り上げ役", desc: "稼ぎ少しアップ" },
+{ id: "hana", name: "集中力ハナ", rar: "R", skill: "trip", per: 0.06, title: "真ん中の要", desc: "引っかかり少しダウン" },
+{ id: "jiro", name: "持久力ジロウ", rar: "R", skill: "stamina", per: 0.05, title: "粘りの男", desc: "スタミナ消費少しダウン" },
+{ id: "ren", name: "俊足見習いレン", rar: "R", skill: "tempo", per: 0.5, title: "駆けっこ得意", desc: "速いテンポに少し対応" }
+];
+var ACE_MAX_LV = 5;
+var GACHA_COST = 3; // 1回あたりのダイヤ
+var PITY_SR = 20; // この回数までにSR以上が必ず出る
+var PITY_SSR = 60; // この回数までにSSRが必ず出る
+
+function aceLv(id) { return S.aces[id] || 0;}
+function aceById(id) { for (var i = 0; i < ACES.length; i++) if (ACES[i].id === id) return ACES[i]; return null;}
+function aceSkillText(ace, lv) {
+var v = ace.per * lv;
+if (ace.skill === "money") return "稼ぎ +" + Math.round(v * 100) + "%";
+if (ace.skill === "trip") return "引っかかり率 −" + Math.round(v * 100) + "%";
+if (ace.skill === "stamina") return "スタミナ消費 −" + Math.round(v * 100) + "%";
+return "テンポ対応 +" + v.toFixed(1);
+}
+/* 全体バフ（ガチャは加速装置：素でも進める範囲の倍率に抑える） */
+function aceMoneyMult() {
+var s = 0;
+ACES.forEach(function (a) { if (a.skill === "money") s += a.per * aceLv(a.id); });
+return 1 + s;
+}
+function aceTripFactor() {
+var f = 1;
+ACES.forEach(function (a) { if (a.skill === "trip") f *= 1 - a.per * aceLv(a.id); });
+return Math.max(0.35, f);
+}
+function aceStaminaFactor() {
+var f = 1;
+ACES.forEach(function (a) { if (a.skill === "stamina") f *= 1 - a.per * aceLv(a.id); });
+return Math.max(0.4, f);
+}
+function aceTempoPoints() {
+var s = 0;
+ACES.forEach(function (a) { if (a.skill === "tempo") s += a.per * aceLv(a.id); });
+return s;
+}
+
+/* ================= 派生ステータス ================= */
+function ropeCap() { return 2 + S.lv.len * 4;} // 縄に入れる人数
+function safeLoad() { return 2 + S.lv.str * 5;} // 切れにくい人数
+function goalsCleared() { var n = 0; for (var k in S.goalsDone) if (S.goalsDone[k]) n++; return n;}
+function popularity() { return Math.floor(S.best / 15) + goalsCleared() * 2;}
+function memberCap() { return Math.min(ropeCap(), 4 + popularity() * 2);}
+function staminaMax() { return 14 + S.lv.mus * 16;} // 初期は低く、筋力で伸びる
+/* テンポ設定：選んだテンポ × 回すスピードLv で縄の速さが決まる */
+var TEMPOS = {
+slow: { label: "ゆっくり", intervalMult: 1.38, rewardMult: 0.8, drainMult: 0.65, spinBonus: -1},
+normal: { label: "ふつう", intervalMult: 1.0, rewardMult: 1.0, drainMult: 1.0, spinBonus: 0},
+fast: { label: "速い", intervalMult: 0.64, rewardMult: 1.6, drainMult: 1.55, spinBonus: 3}
+};
+function tempoCfg(key) { return TEMPOS[key || S.tempo] || TEMPOS.normal;}
+function baseInterval(tempoKey) {
+var raw = 680 - S.lv.mus * 14 - S.lv.spin * 30;
+return Math.max(230, raw * tempoCfg(tempoKey).intervalMult);
+}
+/* 回す速さと跳ぶ速さの差：回す方が速すぎると引っかかりが跳ね上がる */
+function speedGap(tempoKey) {
+var effSpin = S.lv.spin + tempoCfg(tempoKey).spinBonus;
+return effSpin - S.lv.jump;
+}
+function gapTripAdd(tempoKey) {
+var gap = speedGap(tempoKey) - aceTempoPoints(); // エースのテンポ対応で差を埋められる
+if (gap > 0) return gap * 0.009; // 1レベル差ごとに +0.9%
+return Math.max(-0.002, gap * 0.001); // 跳ぶ方が速いと少しだけ安全に
+}
+function tripChance(people, teamLv, tempoKey) {
+var c = 0.006 + people * 0.0016 - teamLv * 0.0021 + gapTripAdd(tempoKey);
+return Math.max(0.0025, Math.min(0.14, c));
+}
+function bpmOf(interval) { return Math.round(60000 / interval);}
+/* 挑戦中のテンポ段階：25回ごとに1段上がる（縄が速くなる） */
+function tempoStageOf(jumps) { return Math.floor(jumps / 25);}
+function breakChance(people) {
+var over = people - safeLoad();
+return over > 0? over * 0.005: 0;
+}
+function costOf(base, growth, lv) { return Math.round(base * Math.pow(growth, lv - 1) / 10) * 10;}
+function recruitCost() { return Math.round(60 * Math.pow(1.5, S.members - 1) / 10) * 10;}
+function fmt(n) { return n.toLocaleString("ja-JP");}
+
+/* ================= 今日の挑戦（日替わり・全員同じ条件） ================= */
+function dailyConfig() {
+var d = new Date();
+var seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+var x = seed * 7919 + 13;
+function rnd() { x = (x * 9301 + 49297) % 233280; return x / 233280;}
+var people = 14 + Math.floor(rnd() * 24); // 14〜37人
+var conds = [
+{ label: "縄が少し弱い日", tripAdd: 0.004},
+{ label: "風が強い日", tripAdd: 0.006},
+{ label: "体育館で安定した日", tripAdd: -0.002},
+{ label: "グラウンドがデコボコ", tripAdd: 0.003},
+{ label: "観客が多くて緊張する日", tripAdd: 0.002}
+];
+var cond = conds[Math.floor(rnd() * conds.length)];
+return {
+dateLabel: (d.getMonth() + 1) + "月" + d.getDate() + "日",
+people: people,
+condLabel: cond.label,
+trip: Math.max(0.004, 0.006 + people * 0.0013 + cond.tripAdd),
+stamina: 110,
+interval: 480
+};
+}
+var DAILY = dailyConfig();
+
+/* ================= 音（WebAudio・簡易） ================= */
+var AC = null;
+function beep(freq, dur, type, vol, when) {
+if (!S.sound) return;
+try {
+if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+if (AC.state === "suspended") AC.resume();
+var t = AC.currentTime + (when || 0);
+var o = AC.createOscillator(), g = AC.createGain();
+o.type = type || "sine"; o.frequency.value = freq;
+g.gain.setValueAtTime(vol || 0.06, t);
+g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+o.connect(g); g.connect(AC.destination);
+o.start(t); o.stop(t + dur);
+} catch (e) { /* 音が出なくてもゲームは続行 */}
+}
+function sndTick(stage) { beep(620 + (stage || 0) * 70, 0.05, "triangle", 0.035);}
+function sndTempoUp() { beep(740,.09, "square",.05); beep(988,.14, "square",.05,.08);}
+function sndGood() { beep(523,.12, "triangle",.07); beep(659,.12, "triangle",.07,.09); beep(784,.2, "triangle",.08,.18);}
+function sndBad() { beep(220,.25, "sawtooth",.05); beep(160,.35, "sawtooth",.05,.12);}
+function sndBreak() { beep(900,.06, "square",.06); beep(140,.4, "sawtooth",.07,.05);}
+
+/* ================= DOM ================= */
+function $(id) { return document.getElementById(id);}
+var el = {
+money: $("st-money"), moneyUpgrade: $("st-money-upgrade"), dia: $("st-dia"), diaUp: $("st-dia-up"), diaGacha: $("st-dia-gacha"), members: $("st-members"), cap: $("st-cap"), pop: $("st-pop"), best: $("st-best"),
+hudMode: $("hud-mode"), hudCount: $("hud-count"), potBox: $("hud-pot-box"), pot: $("hud-pot"),
+potLabel: $("hud-pot-label"), mult: $("hud-mult"), msg: $("stage-msg"),
+staminaFill: $("stamina-fill"), staminaNum: $("stamina-num"),
+tempoBpm: $("tempo-bpm"), tempoStage: $("tempo-stage"), tempoNote: $("tempo-note"), tempoBeat: $("tempo-beat"),
+tempoBalance: $("tempo-balance"), barSpin: $("bar-spin"), barJump: $("bar-jump"),
+controlsIdle: $("controls-idle"), controlsRun: $("controls-run"),
+bankAmount: $("bank-amount"), btnBank: $("btn-bank"), btnStop: $("btn-stop"),
+logList: $("log-list"), goalsList: $("goals-list"),
+dailyCond: $("daily-cond"), dailyBest: $("daily-best"),
+overlay: $("overlay")
+};
+
+function log(html) {
+var li = document.createElement("li");
+li.innerHTML = html;
+el.logList.insertBefore(li, el.logList.firstChild);
+while (el.logList.children.length > 8) el.logList.removeChild(el.logList.lastChild);
+}
+
+function setMsg(text, cls) {
+el.msg.textContent = text;
+el.msg.className = "stage-msg" + (cls? " " + cls: "");
+}
+
+/* ================= 描画（Canvas） ================= */
+var cv = $("scene"), ctx = cv.getContext("2d");
+var W = 880, H = 400, GROUND_Y = 322;
+var phase = 0; // 縄の回転位相
+var lastTime = 0;
+var tripAnim = 0; // 引っかかり演出の残り時間(ms)
+var tripperIdx = -1;
+var shake = 0;
+
+// 部員の見た目（インデックスから決定的に生成）
+function jumperStyle(i) {
+var hairs = ["#33302c", "#5a3d26", "#22252b", "#6e4a2f", "#3a3f4a", "#7a5230"];
+var skins = ["#ffd9b3", "#f7c08d", "#ffe3c2", "#eeb287"];
+var shirts = ["#f4f6f8", "#fdeef0", "#eef4fd", "#fdf6e3"];
+return {
+hair: hairs[i % hairs.length],
+skin: skins[(i * 3 + 1) % skins.length],
+shirt: shirts[(i * 5 + 2) % shirts.length],
+girl: i % 3 === 1
+};
+}
+
+function drawPerson(x, baseY, s, st, lift, tilt, isTurner, musLv) {
+ctx.save();
+ctx.translate(x, baseY - lift);
+if (tilt) ctx.rotate(tilt);
+var hipY = -26 * s, headY = -52 * s;
+var bulk = isTurner? 1 + Math.min(0.55, musLv * 0.05): 1;
+// 脚
+ctx.strokeStyle = "#2c3e57"; ctx.lineWidth = 4.4 * s; ctx.lineCap = "round";
+var legSwing = lift > 2? 6 * s: Math.sin(phase * 2 + x) * 1.2 * s;
+ctx.beginPath();
+ctx.moveTo(0, hipY); ctx.lineTo(-5 * s - legSwing * 0.4, -2 * s);
+ctx.moveTo(0, hipY); ctx.lineTo(5 * s + legSwing * 0.4, -2 * s);
+ctx.stroke();
+// 体（セーラー服風）
+ctx.fillStyle = isTurner? "#d84f35": "#33507c";
+var bw = 11 * s * bulk;
+ctx.beginPath();
+ctx.moveTo(-bw, hipY + 2 * s); ctx.lineTo(bw, hipY + 2 * s);
+ctx.lineTo(bw * 0.8, headY + 12 * s); ctx.lineTo(-bw * 0.8, headY + 12 * s);
+ctx.closePath(); ctx.fill();
+ctx.fillStyle = st.shirt;
+ctx.fillRect(-bw * 0.8, headY + 12 * s, bw * 1.6, 4.5 * s);
+// 腕
+ctx.strokeStyle = st.skin; ctx.lineWidth = 4 * s * bulk;
+ctx.beginPath();
+if (isTurner) {
+ctx.moveTo(-bw * 0.8, headY + 16 * s); ctx.lineTo(-bw - 7 * s, hipY - 2 * s);
+ctx.moveTo(bw * 0.8, headY + 16 * s); ctx.lineTo(bw + 7 * s, hipY - 2 * s);
+} else {
+var armSwing = lift > 2? -8 * s: 3 * s;
+ctx.moveTo(-bw * 0.8, headY + 16 * s); ctx.lineTo(-bw - 4 * s, headY + 16 * s + armSwing + 10 * s);
+ctx.moveTo(bw * 0.8, headY + 16 * s); ctx.lineTo(bw + 4 * s, headY + 16 * s + armSwing + 10 * s);
+}
+ctx.stroke();
+// 頭
+ctx.fillStyle = st.skin;
+ctx.beginPath(); ctx.arc(0, headY + 4 * s, 8.4 * s, 0, Math.PI * 2); ctx.fill();
+// 髪
+ctx.fillStyle = st.hair;
+ctx.beginPath(); ctx.arc(0, headY + 1.5 * s, 8.6 * s, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+if (st.girl) { // ツインテール風
+ctx.beginPath(); ctx.arc(-9 * s, headY + 6 * s, 3.4 * s, 0, Math.PI * 2); ctx.fill();
+ctx.beginPath(); ctx.arc(9 * s, headY + 6 * s, 3.4 * s, 0, Math.PI * 2); ctx.fill();
+}
+ctx.restore();
+}
+
+function jumperPositions(n) {
+// 中央エリアに最大3列で並べる
+var rows = [];
+var remain = n, r = 0;
+var caps = [12, 14, 16];
+while (remain > 0 && r < 3) {
+var c = Math.min(caps[r], remain);
+rows.push(c); remain -= c; r++;
+}
+if (remain > 0) rows[2] += remain;
+var pos = [];
+var areaL = W * 0.24, areaR = W * 0.76;
+for (var ri = 0; ri < rows.length; ri++) {
+var cnt = rows[ri];
+var y = GROUND_Y - ri * 26;
+var s = 1 - ri * 0.16;
+for (var i = 0; i < cnt; i++) {
+var fx = cnt === 1? 0.5: i / (cnt - 1);
+var jitter = ((pos.length * 37) % 13) - 6;
+pos.push({ x: areaL + (areaR - areaL) * fx + jitter, y: y, s: s, row: ri});
+}
+}
+return pos;
+}
+
+function drawScene(now) {
+ctx.clearRect(0, 0, W, H);
+var sx = shake > 0? (Math.random() - 0.5) * shake: 0;
+ctx.save(); ctx.translate(sx, 0);
+
+// 空
+var sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+sky.addColorStop(0, "#8ecdf2"); sky.addColorStop(1, "#dff3fd");
+ctx.fillStyle = sky; ctx.fillRect(-10, 0, W + 20, GROUND_Y + 2);
+// 太陽
+ctx.fillStyle = "#ffdf6b";
+ctx.beginPath(); ctx.arc(W - 84, 52, 24, 0, Math.PI * 2); ctx.fill();
+// 雲
+ctx.fillStyle = "rgba(255,255,255,.92)";
+var cx1 = ((now / 60) % (W + 240)) - 120, cx2 = ((now / 95 + 300) % (W + 240)) - 120;
+cloud(cx1, 56); cloud(cx2, 96);
+// 校舎
+ctx.fillStyle = "#e8e2d4"; ctx.fillRect(18, 128, 196, 128);
+ctx.fillStyle = "#c8bda6"; ctx.fillRect(18, 118, 196, 12);
+ctx.fillStyle = "#9fc6dd";
+for (var wy = 0; wy < 3; wy++) for (var wx = 0; wx < 4; wx++)
+ctx.fillRect(34 + wx * 44, 142 + wy * 36, 30, 22);
+ctx.fillStyle = "#8a7c62"; ctx.fillRect(96, 216, 34, 40);
+// 木
+ctx.fillStyle = "#7a5230"; ctx.fillRect(W - 178, 218, 10, 44);
+ctx.fillStyle = "#57a773";
+ctx.beginPath(); ctx.arc(W - 173, 196, 34, 0, Math.PI * 2); ctx.fill();
+ctx.beginPath(); ctx.arc(W - 146, 210, 24, 0, Math.PI * 2); ctx.fill();
+// グラウンド
+var gnd = ctx.createLinearGradient(0, GROUND_Y - 40, 0, H);
+gnd.addColorStop(0, "#dfa668"); gnd.addColorStop(1, "#c98d4e");
+ctx.fillStyle = gnd; ctx.fillRect(-10, GROUND_Y - 40, W + 20, H - GROUND_Y + 42);
+ctx.fillStyle = "rgba(255,255,255,.75)";
+ctx.fillRect(W * 0.2, GROUND_Y + 26, W * 0.6, 3);
+ctx.fillRect(W * 0.2, GROUND_Y + 52, W * 0.6, 3);
+
+var run = S.run;
+var people = run? run.people: S.members;
+var pos = jumperPositions(Math.min(people, 42));
+var running =!!run &&!run.finished;
+var sinP = Math.sin(phase);
+var liftAmp = running? 15: 2.5;
+var ropeAmp = running? 46: 8;
+
+var lx = W * 0.13, rx = W * 0.87;
+var handLY = GROUND_Y - 34 + sinP * 10, handRY = GROUND_Y - 34 + sinP * 10;
+var midY = GROUND_Y - 34 + sinP * ropeAmp;
+
+function drawRope() {
+ctx.strokeStyle = tripAnim > 0? "#a08b6d": "#8a5a2b";
+ctx.lineWidth = 3 + Math.min(3, S.lv.str * 0.4);
+ctx.lineCap = "round";
+ctx.beginPath();
+ctx.moveTo(lx + 12, handLY);
+if (tripAnim > 0) {
+ctx.quadraticCurveTo(W / 2, GROUND_Y + 16, rx - 12, handRY); // たるんだ縄
+} else {
+ctx.quadraticCurveTo(W / 2, midY * 2 - (handLY + handRY) / 2 + 0, rx - 12, handRY);
+}
+ctx.stroke();
+}
+
+var st0 = jumperStyle(90), st1 = jumperStyle(97);
+// 縄が奥にあるときは先に描く
+if (sinP < 0 && tripAnim <= 0) drawRope();
+// 回し手（後ろの手）
+drawPerson(lx, GROUND_Y, 1.25, st0, 0, 0, true, S.lv.mus);
+drawPerson(rx, GROUND_Y, 1.25, st1, 0, 0, true, S.lv.mus);
+// 跳ぶ人（後列→前列）
+for (var ri = 2; ri >= 0; ri--) {
+for (var i = 0; i < pos.length; i++) {
+var p = pos[i];
+if (p.row!== ri) continue;
+var lift = running? Math.max(0, Math.sin(phase - i * 0.06)) * liftAmp * p.s
+: Math.abs(Math.sin(now / 700 + i)) * liftAmp * p.s;
+var tilt = (tripAnim > 0 && i === tripperIdx)? 0.5: 0;
+if (tripAnim > 0 && i === tripperIdx) lift = 0;
+drawPerson(p.x, p.y, p.s, jumperStyle(i), lift, tilt, false, 1);
+}
+}
+// 縄が手前にあるときは後に描く
+if (sinP >= 0 || tripAnim > 0) drawRope();
+
+// 人数オーバーフロー表示
+if (people > 42) {
+ctx.fillStyle = "rgba(13,26,38,.7)";
+ctx.beginPath(); ctx.arc(W / 2, 44, 30, 0, Math.PI * 2); ctx.fill();
+ctx.fillStyle = "#fff"; ctx.font = "800 17px sans-serif"; ctx.textAlign = "center";
+ctx.fillText(people + "人", W / 2, 50);
+}
+ctx.restore();
+}
+function cloud(x, y) {
+ctx.beginPath();
+ctx.arc(x, y, 17, 0, Math.PI * 2); ctx.arc(x + 20, y - 6, 21, 0, Math.PI * 2);
+ctx.arc(x + 42, y, 16, 0, Math.PI * 2); ctx.fill();
+}
+
+/* ================= 3D描画（Three.js） ================= */
+var T3 = null;
+function colNum(c) { return parseInt(c.slice(1), 16);}
+
+function makePerson3D(i, isTurner) {
+var st = jumperStyle(i);
+function mat(c) { return new THREE.MeshLambertMaterial({ color: c });}
+var g = new THREE.Group();
+// 脚
+var legGeo = new THREE.BoxGeometry(0.15, 0.55, 0.15);
+var legMat = mat(0x2c3e57);
+var legL = new THREE.Mesh(legGeo, legMat); legL.position.set(-0.12, 0.28, 0);
+var legR = new THREE.Mesh(legGeo, legMat); legR.position.set(0.12, 0.28, 0);
+g.add(legL); g.add(legR);
+// 体
+var body = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.62, 0.3),
+mat(isTurner? 0xd84f35: 0x33507c));
+body.position.y = 0.86;
+g.add(body);
+// 白ライン
+var stripe = new THREE.Mesh(new THREE.BoxGeometry(0.53, 0.1, 0.31), mat(colNum(st.shirt)));
+stripe.position.y = 1.08;
+g.add(stripe);
+// 頭・髪
+var head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 12), mat(colNum(st.skin)));
+head.position.y = 1.4;
+g.add(head);
+var hair = new THREE.Mesh(new THREE.SphereGeometry(0.225, 14, 12), mat(colNum(st.hair)));
+hair.position.set(0, 1.47, -0.02); hair.scale.set(1, 0.72, 1);
+g.add(hair);
+if (st.girl) {
+var bunGeo = new THREE.SphereGeometry(0.09, 10, 8);
+var b1 = new THREE.Mesh(bunGeo, mat(colNum(st.hair))); b1.position.set(-0.22, 1.42, 0);
+var b2 = new THREE.Mesh(bunGeo, mat(colNum(st.hair))); b2.position.set(0.22, 1.42, 0);
+g.add(b1); g.add(b2);
+}
+// 腕（肩を支点に回せる）
+function makeArm(side) {
+var ag = new THREE.Group();
+ag.position.set(0.33 * side, 1.13, 0);
+var a = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.56, 0.13), mat(colNum(st.skin)));
+a.position.y = -0.25;
+ag.add(a); g.add(ag);
+return ag;
+}
+return { group: g, body: body, armL: makeArm(-1), armR: makeArm(1), legL: legL, legR: legR };
+}
+
+function jumperLayout3D(n) {
+var rows = [], remain = n, r = 0, caps = [12, 14, 16];
+while (remain > 0 && r < 3) { var c = Math.min(caps[r], remain); rows.push(c); remain -= c; r++;}
+if (remain > 0) rows[2] += remain;
+var pos = [], zs = [1.05, 0.1, -0.85];
+for (var ri = 0; ri < rows.length; ri++) {
+var cnt = rows[ri];
+for (var i = 0; i < cnt; i++) {
+var fx = cnt === 1? 0.5: i / (cnt - 1);
+var jitter = ((pos.length * 37) % 13 - 6) * 0.03;
+pos.push({ x: -4.3 + 8.6 * fx + jitter, z: zs[ri], row: ri });
+}
+}
+return pos;
+}
+
+function init3D() {
+if (typeof THREE === "undefined") return null;
+try {
+var container = document.getElementById("gl");
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(880, 400, false);
+container.appendChild(renderer.domElement);
+
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8ecdf2);
+scene.fog = new THREE.Fog(0x8ecdf2, 34, 62);
+var camera = new THREE.PerspectiveCamera(42, 880 / 400, 0.1, 120);
+camera.position.set(0, 4.6, 12.6);
+camera.lookAt(0, 1.0, 0);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+var sun = new THREE.DirectionalLight(0xfff1cf, 0.85);
+sun.position.set(7, 12, 7);
+scene.add(sun);
+var sunBall = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 12),
+new THREE.MeshBasicMaterial({ color: 0xffdf6b }));
+sunBall.position.set(13, 9.5, -14);
+scene.add(sunBall);
+
+function box(w, h, d, color, x, y, z) {
+var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
+new THREE.MeshLambertMaterial({ color: color }));
+m.position.set(x, y, z); scene.add(m); return m;
+}
+// 芝生（奥）とグラウンド（手前）
+var grass = new THREE.Mesh(new THREE.PlaneGeometry(80, 20),
+new THREE.MeshLambertMaterial({ color: 0x74ac66 }));
+grass.rotation.x = -Math.PI / 2; grass.position.set(0, -0.02, -11);
+scene.add(grass);
+var ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 26),
+new THREE.MeshLambertMaterial({ color: 0xd79a58 }));
+ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, 9);
+scene.add(ground);
+// 白ライン
+box(9.6, 0.02, 0.14, 0xffffff, 0, 0.012, 2.6);
+box(9.6, 0.02, 0.14, 0xffffff, 0, 0.012, 4.6);
+// 校舎
+box(10.5, 4.2, 1.4, 0xe8e2d4, -8.6, 2.1, -8.5);
+box(10.9, 0.35, 1.7, 0xc8bda6, -8.6, 4.35, -8.5);
+for (var wy = 0; wy < 3; wy++) for (var wx = 0; wx < 5; wx++)
+box(1.25, 0.85, 0.06, 0x9fc6dd, -12.3 + wx * 1.85, 1.15 + wy * 1.25, -7.78);
+box(1.1, 1.7, 0.08, 0x8a7c62, -8.6, 0.85, -7.76);
+// 木
+var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 1.5, 8),
+new THREE.MeshLambertMaterial({ color: 0x7a5230 }));
+trunk.position.set(8.6, 0.75, -4.5); scene.add(trunk);
+var leafMat = new THREE.MeshLambertMaterial({ color: 0x57a773 });
+var l1 = new THREE.Mesh(new THREE.SphereGeometry(1.35, 14, 12), leafMat);
+l1.position.set(8.6, 2.4, -4.5); scene.add(l1);
+var l2 = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 12), leafMat);
+l2.position.set(9.6, 1.9, -4.3); scene.add(l2);
+// 雲
+var clouds = [];
+var cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+for (var ci = 0; ci < 3; ci++) {
+var cg = new THREE.Group();
+for (var cs = 0; cs < 3; cs++) {
+var s = new THREE.Mesh(new THREE.SphereGeometry(0.7 - cs * 0.12, 12, 10), cloudMat);
+s.position.set(cs * 0.85 - 0.8, cs === 1? 0.25: 0, 0);
+s.scale.y = 0.62; cg.add(s);
+}
+cg.position.set(-14 + ci * 11, 6.4 + ci * 0.9, -12 - ci * 2);
+scene.add(cg); clouds.push(cg);
+}
+// 回し手
+var turnerL = makePerson3D(90, true);
+turnerL.group.position.set(-5.5, 0, 0); turnerL.group.rotation.y = Math.PI / 2;
+scene.add(turnerL.group);
+var turnerR = makePerson3D(97, true);
+turnerR.group.position.set(5.5, 0, 0); turnerR.group.rotation.y = -Math.PI / 2;
+scene.add(turnerR.group);
+// 跳ぶ人（最大42人分を先に作って表示切替）
+var layout = jumperLayout3D(42);
+var jumpers = [];
+for (var ji = 0; ji < 42; ji++) {
+var jp = makePerson3D(ji, false);
+jp.group.position.set(layout[ji].x, 0, layout[ji].z);
+scene.add(jp.group);
+jumpers.push(jp);
+}
+// 縄（玉を並べて表現）
+var ropeMat = new THREE.MeshLambertMaterial({ color: 0x8a5a2b });
+var ropeBeads = [];
+for (var bi = 0; bi < 26; bi++) {
+var b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), ropeMat);
+scene.add(b); ropeBeads.push(b);
+}
+return {
+renderer: renderer, scene: scene, camera: camera, clouds: clouds,
+turnerL: turnerL, turnerR: turnerR, jumpers: jumpers, ropeBeads: ropeBeads
+};
+} catch (e) { return null; }
+}
+
+function render3D(now) {
+var run = S.run;
+var people = run? run.people: S.members;
+var running =!!run &&!run.finished;
+var sinP = Math.sin(phase), cosP = Math.cos(phase);
+var liftAmp = running? 0.45: 0.05;
+var bulk = 1 + Math.min(0.55, S.lv.mus * 0.05);
+var i, p;
+
+// 回し手：腕を回し、筋力で体が大きく
+[T3.turnerL, T3.turnerR].forEach(function (t) {
+t.body.scale.set(bulk, 1, bulk);
+t.armL.rotation.x = phase; t.armR.rotation.x = phase;
+t.armL.scale.set(bulk, 1, bulk); t.armR.scale.set(bulk, 1, bulk);
+t.group.position.y = running? Math.abs(Math.sin(phase)) * 0.04: 0;
+});
+// 跳ぶ人
+for (i = 0; i < T3.jumpers.length; i++) {
+p = T3.jumpers[i];
+if (i >= Math.min(people, 42)) { p.group.visible = false; continue;}
+p.group.visible = true;
+var lift = running? Math.max(0, Math.sin(phase - i * 0.06)) * liftAmp
+: Math.abs(Math.sin(now / 700 + i)) * liftAmp;
+if (tripAnim > 0 && i === tripperIdx) {
+lift = 0; p.group.rotation.z = 0.45;
+} else p.group.rotation.z = 0;
+p.group.position.y = lift;
+p.armL.rotation.x = lift > 0.1? -0.7: 0.25;
+p.armR.rotation.x = lift > 0.1? -0.7: 0.25;
+var legBend = lift > 0.08? 0.5: 0;
+p.legL.rotation.x = legBend; p.legR.rotation.x = legBend;
+}
+// 縄：回し手の間を円を描いて回る
+var A = running? 1.06: 0.4;
+for (i = 0; i < T3.ropeBeads.length; i++) {
+var t = i / (T3.ropeBeads.length - 1);
+var env = Math.sin(Math.PI * t);
+var bead = T3.ropeBeads[i];
+bead.position.x = -5.15 + 10.3 * t;
+if (tripAnim > 0) {
+bead.position.y = 1.04 - 0.8 * env; // たるんで垂れる
+bead.position.z = 0;
+} else {
+var r = 0.14 + (A - 0.14) * env;
+bead.position.y = 1.04 - r * sinP;
+bead.position.z = r * cosP * 0.6;
+}
+var bs = 0.8 + Math.min(0.7, S.lv.str * 0.07);
+bead.scale.set(bs, bs, bs);
+}
+// 雲をゆっくり流す
+for (i = 0; i < T3.clouds.length; i++) {
+T3.clouds[i].position.x += 0.0035;
+if (T3.clouds[i].position.x > 17) T3.clouds[i].position.x = -17;
+}
+// カメラをわずかに揺らす（シェイク＆ゆるいスウェイ）
+var shx = shake > 0? (Math.random() - 0.5) * shake * 0.03: 0;
+T3.camera.position.x = Math.sin(now / 9000) * 0.7 + shx;
+T3.camera.position.y = 4.6 + (shake > 0? (Math.random() - 0.5) * shake * 0.02: 0);
+T3.camera.lookAt(0, 1.0, 0);
+T3.renderer.render(T3.scene, T3.camera);
+}
+
+/* ================= ラン制御 ================= */
+function startRun(mode) {
+if (S.run) return;
+var tc = tempoCfg(S.tempo);
+var run = {
+mode: mode, jumps: 0, pot: 0, earned: 0,
+finished: false, phaseAtJump: 0,
+tempo: S.tempo, tempoLabel: tc.label,
+rewardMult: tc.rewardMult, drainMult: tc.drainMult,
+stage: 0, startInterval: 0
+};
+if (mode === "daily") {
+run.people = DAILY.people;
+run.stamina = DAILY.stamina; run.staminaMax = DAILY.stamina;
+run.interval = Math.max(230, DAILY.interval * tc.intervalMult - (S.lv.spin - 1) * 8);
+run.trip = Math.max(0.003, DAILY.trip + gapTripAdd(S.tempo));
+run.brk = 0.004;
+} else {
+run.people = S.members;
+run.stamina = staminaMax(); run.staminaMax = staminaMax();
+run.interval = baseInterval(S.tempo);
+run.trip = tripChance(run.people, S.lv.team, S.tempo);
+run.brk = breakChance(run.people);
+}
+run.trip = Math.max(0.002, run.trip * aceTripFactor()); // エースの引っかかり率ダウン
+run.startInterval = run.interval;
+S.run = run;
+phase = 0;
+el.controlsIdle.style.display = "none";
+el.controlsRun.style.display = "grid";
+el.potBox.style.display = mode === "practice"? "none": "block";
+el.potLabel.textContent = mode === "daily"? "今日の挑戦の稼ぎ": "この挑戦の稼ぎ（未確定）";
+el.btnBank.style.display = mode === "practice"? "none": "block";
+el.btnStop.textContent = mode === "practice"? "練習をやめる": "やめる（稼ぎは半分）";
+el.hudMode.textContent = (mode === "practice"? "練習中": (mode === "daily"? "今日の挑戦": "記録挑戦中")) + "・テンポ：" + tc.label;
+setMsg(mode === "practice"? "練習スタート！テンポ「" + tc.label + "」で、みんな息を合わせて！"
+: mode === "daily"? "今日の挑戦スタート！ " + DAILY.people + "人・" + DAILY.condLabel + "／テンポ「" + tc.label + "」"
+: "記録挑戦スタート！テンポ「" + tc.label + "」。回数が増えると縄は速くなる。どこまで欲張る…？", "");
+updateRunButtons();
+render();
+}
+
+function multOf(jumps) { return 1 + Math.min(1, Math.floor(jumps / 20) * 0.1);}
+
+function onJump() {
+var run = S.run;
+if (!run || run.finished) return;
+run.jumps++;
+S.totalJumps++;
+
+// テンポの拍を光らせる
+el.tempoBeat.className = "tempo-beat on";
+setTimeout(function () { el.tempoBeat.className = "tempo-beat"; }, 90);
+
+// スタミナ消費（速いテンポほど速く減る）
+var baseDrain = run.mode === "daily"? 1: 1 + Math.max(0, run.people - 15) * 0.045;
+var drain = baseDrain * (run.drainMult || 1) * aceStaminaFactor();
+run.stamina = Math.max(0, run.stamina - drain);
+
+// 稼ぎ（テンポ倍率を反映）
+if (run.mode === "practice") {
+var gain = Math.round(run.people * 3 * (1 + popularity() * 0.03) * (run.rewardMult || 1) * aceMoneyMult());
+run.earned += gain; S.money += gain;
+} else {
+var per = run.mode === "daily"? run.people * 8 * (run.rewardMult || 1)
+: run.people * 8 * multOf(run.jumps) * (run.rewardMult || 1);
+run.pot += Math.round(per * aceMoneyMult());
+}
+
+// テンポ段階：25回ごとに縄が一段速くなる（全モード共通・途中で飽きさせない山場）
+var newStage = tempoStageOf(run.jumps);
+if (newStage > (run.stage || 0)) {
+run.stage = newStage;
+var shrink = run.mode === "practice"? 0.94: 0.92;
+run.interval = Math.max(210, run.interval * shrink);
+sndTempoUp();
+setMsg("テンポアップ！ 縄が速くなった（" + bpmOf(run.interval) + "回/分）。この速さについてこられるか…？", "hot");
+}
+
+// 失敗判定：スタミナ切れ間際と、テンポが上がるほど引っかかりやすい
+var trip = run.trip + (run.stage || 0) * 0.0015 + (run.stamina < run.staminaMax * 0.25? 0.02: 0);
+var r = Math.random();
+if (r < run.brk) return endRun("break");
+if (r < run.brk + trip) return endRun("trip");
+if (run.stamina <= 0) return endRun("tired");
+
+if (run.jumps % 10 === 0) sndTick(run.stage || 0);
+if (run.mode === "challenge") {
+if (run.jumps === S.best + 1 && S.best >= 10) setMsg("自己ベスト更新中…！このまま確定したい…でも、まだいける？", "hot");
+else if (run.jumps % 50 === 0) setMsg(run.jumps + "回！倍率も上がってきた。確定する？続ける？", "hot");
+}
+updateRunButtons();
+render();
+}
+
+function endRun(reason) {
+var run = S.run;
+if (!run || run.finished) return;
+run.finished = true;
+
+if (reason === "trip" || reason === "break") {
+tripAnim = 1300; shake = 7;
+tripperIdx = Math.floor(Math.random() * Math.min(run.people, 42));
+if (reason === "break") sndBreak(); else sndBad();
+}
+
+var gained = 0, rate = 1;
+if (run.mode === "practice") {
+gained = run.earned; // すでに加算済み
+} else {
+rate = reason === "bank"? 1: reason === "trip"? 0.5: reason === "break"? 0.25: reason === "stop"? 0.5: 0.6;
+gained = Math.floor(run.pot * rate);
+S.money += gained;
+}
+
+// 記録・目標（記録挑戦のみ）
+var isNewBest = false;
+if (run.mode === "challenge") {
+if (run.jumps > S.best) { S.best = run.jumps; isNewBest = run.jumps >= 10;}
+GOALS.forEach(function (g, i) {
+if (!S.goalsDone[i] && run.people >= g.people && run.jumps >= g.jumps) {
+S.goalsDone[i] = true;
+S.money += g.reward;
+S.diamonds += 2; // 目標達成でもダイヤがもらえる
+log("📣 校内放送：<b>" + clubName() + "</b> が目標達成！「" + g.people + "人で" + g.jumps + "回」クリア、賞金 ¥" + fmt(g.reward) + "＆💎+2！");
+sndGood();
+}
+});
+}
+if (run.mode === "daily" && run.jumps > S.dailyBest) S.dailyBest = run.jumps;
+
+// ダイヤ報酬（大会系のみ：記録挑戦の好記録・今日の挑戦）
+var diaEarned = 0;
+if (run.mode === "challenge") diaEarned = Math.floor(run.jumps / 25) + (isNewBest? 2: 0);
+else if (run.mode === "daily") diaEarned = Math.floor(run.jumps / 20);
+if (diaEarned > 0) S.diamonds += diaEarned;
+
+var modeName = run.mode === "practice"? "練習": run.mode === "daily"? "今日の挑戦": "記録挑戦";
+var tempoTag = "テンポ「" + (run.tempoLabel || "ふつう") + "」" + (run.stage? "・最大テンポ段階" + (run.stage + 1): "");
+var msg, cls = "";
+if (reason === "trip") { msg = "引っかかった…！ " + run.jumps + "回でストップ。" + (speedGap(run.tempo) - aceTempoPoints() > 1? "回す速さに跳ぶ速さが追いついてないかも。飛ぶスピードを上げよう。": ""); cls = "bad";}
+else if (reason === "break") { msg = "縄が切れた…！ " + run.jumps + "回でストップ。縄の強さを上げよう。"; cls = "bad";}
+else if (reason === "tired") { msg = "回し手がバテた… " + run.jumps + "回で終了。筋力を上げるか、ゆっくりテンポで長く回そう。"; cls = "bad";}
+else if (reason === "bank") { msg = "確定！ " + run.jumps + "回で ¥" + fmt(gained) + " ゲット。ナイス判断！"; cls = "good"; sndGood();}
+else { msg = modeName + "をやめた。" + run.jumps + "回跳んだ。";}
+
+if (run.mode === "practice") {
+log("練習終了（" + tempoTag + "）：" + run.people + "人で " + run.jumps + " 回、部費 +¥" + fmt(gained));
+setMsg(msg + " 部費 +¥" + fmt(gained), cls);
+finishRunUI();
+} else {
+// 結果カード表示
+showResult(run, reason, gained, isNewBest, diaEarned);
+setMsg(msg, cls);
+log(modeName + "（" + tempoTag + "）：" + run.people + "人で " + run.jumps + " 回、部費 +¥" + fmt(gained) +
+(diaEarned > 0? "、💎 +" + diaEarned: "") +
+(isNewBest? "（<b>自己ベスト更新！</b>）": ""));
+finishRunUI();
+}
+render();
+}
+
+function finishRunUI() {
+S.run = null;
+el.controlsIdle.style.display = "grid";
+el.controlsRun.style.display = "none";
+el.potBox.style.display = "none";
+el.hudMode.textContent = "グラウンド";
+el.hudCount.textContent = "0";
+}
+
+function updateRunButtons() {
+var run = S.run;
+if (!run) return;
+el.bankAmount.textContent = fmt(run.pot);
+}
+
+function clubName() {
+var v = $("club-name").value.trim();
+return v || "長縄部";
+}
+
+/* ================= 結果カード ================= */
+var lastShareText = "";
+function showResult(run, reason, gained, isNewBest, diaEarned) {
+$("r-mode").textContent = (run.mode === "daily"? "今日の挑戦 結果": "記録挑戦 結果") + "｜" + clubName();
+$("r-people").textContent = run.people;
+$("r-jumps").textContent = run.jumps;
+$("r-new-wrap").innerHTML = isNewBest? '<span class="r-new">自己ベスト更新！</span>': "";
+var msg;
+if (reason === "bank") msg = "見事に確定！欲張りすぎず、引き際も完璧。";
+else if (reason === "trip") {
+var near = "";
+GOALS.forEach(function (g) {
+if (run.people >= g.people && run.jumps < g.jumps && g.jumps - run.jumps <= 10 &&!S.goalsDone[GOALS.indexOf(g)])
+near = "あと" + (g.jumps - run.jumps) + "回で目標「" + g.people + "人で" + g.jumps + "回」だった…！";
+});
+msg = "引っかかって稼ぎは半分に。" + (near || "あの時、確定しておけば…！");
+}
+else if (reason === "break") msg = "縄が切れて稼ぎは1/4に…。縄の強さ、大事。";
+else if (reason === "tired") msg = "回し手がバテて終了。稼ぎは6割に。筋力トレーニングしよう。";
+else msg = "途中でやめたので稼ぎは半分。次はもっと粘れるはず。";
+$("r-msg").textContent = msg;
+$("r-money").textContent = "部費 +¥" + fmt(gained) + (diaEarned > 0? "　💎 +" + diaEarned: "") + "（現在 ¥" + fmt(S.money) + "／💎" + S.diamonds + "）";
+
+lastShareText =
+"🏫 " + clubName() + "（長縄部シミュレーション）\n" +
+run.people + "人で" + run.jumps + "回跳びました！（テンポ：" + (run.tempoLabel || "ふつう") + "）\n" +
+(reason === "trip"? "引っかかって半分に…あの時止めればよかった😭\n":
+reason === "break"? "縄が切れた…😭\n":
+reason === "bank"? "きっちり確定で全額ゲット✌️\n": "") +
+"最高記録：" + Math.max(S.best, run.mode === "challenge"? run.jumps: S.best) + "回／部員" + S.members + "人\n" +
+"#長縄部シミュ";
+$("r-x").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(lastShareText);
+el.overlay.classList.add("open");
+}
+
+/* ================= 描画ループ ================= */
+function frame(now) {
+var dt = Math.min(80, now - (lastTime || now));
+lastTime = now;
+var run = S.run;
+if (run &&!run.finished) {
+var prev = phase;
+phase += (dt / run.interval) * Math.PI * 2;
+if (Math.floor(phase / (Math.PI * 2)) > Math.floor(prev / (Math.PI * 2))) onJump();
+// HUD更新
+el.hudCount.textContent = run.jumps;
+if (run.mode!== "practice") {
+el.pot.textContent = fmt(run.pot);
+el.mult.textContent = run.mode === "challenge"? "×" + multOf(run.jumps).toFixed(1): "";
+el.bankAmount.textContent = fmt(run.pot);
+}
+var pct = Math.max(0, Math.round(run.stamina / run.staminaMax * 100));
+el.staminaFill.style.width = pct + "%";
+el.staminaFill.className = "stamina-fill" + (pct < 25? " low": "");
+el.staminaNum.textContent = pct + "%";
+// テンポHUD
+el.tempoBpm.textContent = bpmOf(run.interval);
+el.tempoStage.textContent = "テンポ段階 " + ((run.stage || 0) + 1) + "（" + (run.tempoLabel || "") + "）";
+el.tempoStage.className = "tempo-stage" + ((run.stage || 0) >= 2? " hot": "");
+el.tempoNote.textContent = (run.stage || 0) === 0? "25回ごとにテンポが上がる"
+: "加速中！あと " + (25 - (run.jumps % 25)) + " 回でさらに速くなる";
+} else {
+phase += dt / 2400 * Math.PI * 2; // 待機中はゆっくり
+el.staminaFill.style.width = "100%";
+el.staminaFill.className = "stamina-fill";
+el.staminaNum.textContent = "100%";
+el.tempoBpm.textContent = bpmOf(baseInterval(S.tempo));
+el.tempoStage.textContent = "テンポ：" + tempoCfg(S.tempo).label;
+el.tempoStage.className = "tempo-stage";
+el.tempoNote.textContent = "選んだテンポでスタートするとこの速さ。挑戦中は25回ごとに上がる";
+}
+if (tripAnim > 0) { tripAnim -= dt; if (tripAnim <= 0) { tripperIdx = -1; shake = 0;}}
+if (shake > 0) shake = Math.max(0, shake - dt * 0.02);
+if (T3) render3D(now); else drawScene(now);
+requestAnimationFrame(frame);
+}
+
+/* ================= 画面更新 ================= */
+function render() {
+el.money.textContent = fmt(S.money);
+if (el.moneyUpgrade) el.moneyUpgrade.textContent = fmt(S.money);
+el.members.textContent = S.members;
+el.cap.textContent = memberCap();
+el.pop.textContent = popularity();
+el.best.textContent = S.best;
+el.dailyBest.textContent = S.dailyBest;
+
+// 強化カード（最初は安いが、レベルが上がるほど一気に高くなる）
+setUp("len", costOf(150, 2.0, S.lv.len),
+"今は最大 <b>" + ropeCap() + "人</b>まで入れる。強化で +4人。");
+setUp("str", costOf(120, 1.95, S.lv.str),
+"今は <b>" + safeLoad() + "人</b>まで切れにくい。人数がこれを超えると切れる危険が増える。");
+setUp("mus", costOf(100, 1.9, S.lv.mus),
+"スタミナが上がり、速いテンポでも長く回せる。今のスタミナは <b>" + staminaMax() + "</b>（最初はすぐバテる）。回し手の体も少しずつムキムキに。");
+setUp("team", costOf(80, 1.85, S.lv.team),
+"息が合って引っかかりにくくなる。今の引っかかり率の目安は1回あたり <b>" +
+(tripChance(S.members, S.lv.team, S.tempo) * 100).toFixed(1) + "%</b>（テンポ「" + tempoCfg(S.tempo).label + "」の場合）。");
+setUp("spin", costOf(90, 1.9, S.lv.spin),
+"縄が速く回るようになる。今の目安は <b>" + bpmOf(baseInterval("normal")) + "回/分</b>（テンポふつう）。上げすぎると跳ぶ側が追いつけなくなる。");
+setUp("jump", costOf(90, 1.9, S.lv.jump),
+"部員が速い縄についていけるようになる。回すスピードとの差が大きいほど引っかかりやすいので、揃えて上げよう。");
+
+$("lv-len").textContent = "Lv." + S.lv.len;
+$("lv-str").textContent = "Lv." + S.lv.str;
+$("lv-mus").textContent = "Lv." + S.lv.mus;
+$("lv-team").textContent = "Lv." + S.lv.team;
+$("lv-spin").textContent = "Lv." + S.lv.spin;
+$("lv-jump").textContent = "Lv." + S.lv.jump;
+
+// テンポバランス表示
+(function () {
+var gap = speedGap(S.tempo);
+var effSpin = S.lv.spin + tempoCfg(S.tempo).spinBonus;
+el.barSpin.style.width = Math.min(100, 8 + effSpin * 9) + "%";
+el.barJump.style.width = Math.min(100, 8 + S.lv.jump * 9) + "%";
+var head = "テンポ「<b>" + tempoCfg(S.tempo).label + "</b>」の目安：約 <b>" + bpmOf(baseInterval(S.tempo)) + "回/分</b>、稼ぎ <b>×" + tempoCfg(S.tempo).rewardMult.toFixed(1) + "</b>。";
+if (gap >= 3) el.tempoBalance.innerHTML = head + ' <span class="warn">回す速さが跳ぶ速さよりかなり速い！引っかかり率が大きく上がっている。飛ぶスピードを上げるか、テンポを落とそう。</span>';
+else if (gap > 0) el.tempoBalance.innerHTML = head + ' <span class="warn">回す方が少し速い（差 ' + gap + '）。引っかかり率が少し上がっている。</span>';
+else el.tempoBalance.innerHTML = head + ' <span class="ok">跳ぶ速さが回す速さに追いついている。安定して回せる状態。</span>';
+var btns = document.querySelectorAll(".tempo-btn");
+for (var bi = 0; bi < btns.length; bi++) {
+var on = btns[bi].getAttribute("data-tempo") === S.tempo;
+btns[bi].className = "tempo-btn" + (on? " active": "");
+btns[bi].disabled =!!S.run;
+}
+})();
+
+// 勧誘
+var rc = recruitCost(), cap = memberCap(), rb = $("buy-recruit");
+if (S.members >= cap) {
+rb.disabled = true;
+rb.textContent = "これ以上増やせない";
+$("eff-recruit").innerHTML = "上限 <b>" + cap + "人</b> に到達。" +
+(ropeCap() <= 4 + popularity() * 2? "縄を長くしよう。": "人気を上げると（記録・目標）もっと集まる。");
+} else {
+rb.disabled = S.money < rc ||!!S.run;
+rb.textContent = "勧誘する（¥" + fmt(rc) + "）";
+$("eff-recruit").innerHTML = "部員が1人増える（現在 <b>" + S.members + " / " + cap + "人</b>）。人数が増えると稼ぎも増えるが、引っかかりやすくもなる。";
+}
+
+// 目標リスト
+el.goalsList.innerHTML = "";
+GOALS.forEach(function (g, i) {
+var li = document.createElement("li");
+if (S.goalsDone[i]) li.className = "done";
+li.innerHTML = '<span class="mark">' + (S.goalsDone[i]? "✓": "・") + '</span>' +
+'<span class="gtext">' + g.people + "人で " + g.jumps + " 回跳ぶ</span>" +
+'<span class="greward">' + (S.goalsDone[i]? "達成！": "賞金 ¥" + fmt(g.reward)) + "</span>";
+el.goalsList.appendChild(li);
+});
+
+// ボタン活性
+var busy =!!S.run;
+$("btn-practice").disabled = busy;
+$("btn-challenge").disabled = busy;
+$("btn-daily").disabled = busy;
+
+// ガチャ画面（ダイヤ数・所持エース・天井表示）
+renderGacha();
+
+// 状態が変わるたびに自動保存
+saveGame();
+}
+function setUp(key, cost, effHtml) {
+var btn = $("buy-" + key);
+btn.textContent = "強化する（¥" + fmt(cost) + "）";
+btn.disabled = S.money < cost ||!!S.run;
+$("eff-" + key).innerHTML = effHtml;
+}
+
+/* ================= ガチャ ================= */
+function rollRarity() {
+S.pitySR++; S.pitySSR++;
+var rar;
+if (S.pitySSR >= PITY_SSR) rar = "SSR"; // 天井：SSR確定
+else if (S.pitySR >= PITY_SR) rar = Math.random() < 0.25? "SSR": "SR"; // 天井：SR以上確定
+else { var r = Math.random(); rar = r < 0.03? "SSR": (r < 0.20? "SR": "R");}
+if (rar === "SSR") { S.pitySSR = 0; S.pitySR = 0;}
+else if (rar === "SR") S.pitySR = 0;
+return rar;
+}
+function randomAceOf(rar) {
+var pool = ACES.filter(function (a) { return a.rar === rar;});
+return pool[Math.floor(Math.random() * pool.length)];
+}
+function applyAce(ace) {
+var cur = aceLv(ace.id);
+var res = { ace: ace, isNew: false, lv: cur, refund: false };
+if (cur === 0) { S.aces[ace.id] = 1; res.isNew = true; res.lv = 1;}
+else if (cur < ACE_MAX_LV) { S.aces[ace.id] = cur + 1; res.lv = cur + 1;}
+else { res.refund = true; S.diamonds += 1;} // 上限ダブりは💎1に還元
+return res;
+}
+var lastGachaText = "";
+function pullGacha(n) {
+var cost = GACHA_COST * n;
+if (S.diamonds < cost || S.run) return;
+S.diamonds -= cost;
+var rars = [];
+for (var i = 0; i < n; i++) rars.push(rollRarity());
+if (n === 10 && rars.every(function (r) { return r === "R"; })) { rars[9] = "SR"; S.pitySR = 0;} // 10連はSR以上1人確定
+var results = rars.map(function (r) { return applyAce(randomAceOf(r)); });
+
+// 結果表示
+var box = $("gacha-results");
+box.innerHTML = "";
+var hasSSR = false, hasSR = false;
+results.forEach(function (res) {
+if (res.ace.rar === "SSR") hasSSR = true;
+if (res.ace.rar === "SR") hasSR = true;
+var d = document.createElement("div");
+d.className = "ace-card " + res.ace.rar;
+d.innerHTML = '<span class="rar">' + res.ace.rar + "</span>" +
+'<div class="aname">' + res.ace.name + "</div>" +
+'<div class="atitle">' + res.ace.title + "</div>" +
+'<div class="askill">' + res.ace.desc + "<br />" + aceSkillText(res.ace, res.lv) + "</div>" +
+'<div class="anew">' + (res.isNew? "NEW！" : res.refund? "上限ダブり→💎+1" : "特技 Lv." + res.lv + " にUP！") + "</div>";
+box.appendChild(d);
+});
+if (hasSSR) { sndGood(); log("🎉 ガチャで <b>SSR</b> が出た！！");}
+else if (hasSR) sndGood(); else beep(660, 0.08, "triangle", 0.05);
+
+// X共有テキスト
+var top = results.slice().sort(function (a, b) {
+var rank = { SSR: 0, SR: 1, R: 2 };
+return rank[a.ace.rar] - rank[b.ace.rar];
+})[0];
+var names = results.map(function (r) { return r.ace.rar + "「" + r.ace.name + "」"; }).join("、");
+lastGachaText =
+"🏫 " + clubName() + "（長縄部シミュレーション）\n" +
+"エースガチャ" + (n === 10? "10連": "") + "で " + top.ace.rar + "「" + top.ace.name + "」" + (top.isNew? "が来た！": "の特技がLv." + top.lv + "に！") + "\n" +
+(n === 10? "引いたエース：" + names + "\n": "") +
+"#長縄部シミュ";
+$("gacha-x").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(lastGachaText);
+$("gacha-share").style.display = "block";
+render();
+}
+
+function renderGacha() {
+el.dia.textContent = S.diamonds;
+if (el.diaUp) el.diaUp.textContent = S.diamonds;
+if (el.diaGacha) el.diaGacha.textContent = S.diamonds;
+$("gacha-1").disabled = S.diamonds < GACHA_COST ||!!S.run;
+$("gacha-10").disabled = S.diamonds < GACHA_COST * 10 ||!!S.run;
+$("pity-note").textContent = "排出率：SSR 3%／SR 17%／R 80%。天井：あと " + Math.max(0, PITY_SR - S.pitySR) +
+" 回でSR以上確定、あと " + Math.max(0, PITY_SSR - S.pitySSR) + " 回でSSR確定。";
+// バフ合計
+var owned = ACES.filter(function (a) { return aceLv(a.id) > 0;});
+$("buff-summary").textContent = owned.length === 0
+? "まだエースはいない。今のバフ：なし（ガチャなしでも本編は進められる）"
+: "現在のバフ合計：稼ぎ ×" + aceMoneyMult().toFixed(2) +
+"／引っかかり率 ×" + aceTripFactor().toFixed(2) +
+"／スタミナ消費 ×" + aceStaminaFactor().toFixed(2) +
+"／テンポ対応 +" + aceTempoPoints().toFixed(1);
+// 所持リスト
+var list = $("ace-list");
+list.innerHTML = "";
+if (owned.length === 0) {
+var li0 = document.createElement("li");
+li0.className = "ace-none";
+li0.textContent = "まだエース部員はいない。記録挑戦や今日の挑戦で💎を貯めてガチャを引こう。";
+list.appendChild(li0);
+return;
+}
+var rank = { SSR: 0, SR: 1, R: 2 };
+owned.sort(function (a, b) { return rank[a.rar] - rank[b.rar]; });
+owned.forEach(function (a) {
+var li = document.createElement("li");
+li.className = a.rar;
+li.innerHTML = '<span class="rar">' + a.rar + '</span>' +
+'<span class="ainfo"><b>' + a.name + "</b>（" + a.title + ')<span>' + a.desc + "：" + aceSkillText(a, aceLv(a.id)) + "</span></span>" +
+'<span class="alv">Lv.' + aceLv(a.id) + "</span>";
+list.appendChild(li);
+});
+}
+
+/* ================= イベント ================= */
+function buy(key, base, growth, name) {
+var c = costOf(base, growth, S.lv[key]);
+if (S.money < c || S.run) return;
+S.money -= c; S.lv[key]++;
+sndGood();
+log(name + " を Lv." + S.lv[key] + " に強化！（¥" + fmt(c) + "）");
+render();
+}
+$("buy-len").addEventListener("click", function () { buy("len", 150, 2.0, "縄の長さ");});
+$("buy-str").addEventListener("click", function () { buy("str", 120, 1.95, "縄の強さ");});
+$("buy-mus").addEventListener("click", function () { buy("mus", 100, 1.9, "回し手の筋力");});
+$("buy-team").addEventListener("click", function () { buy("team", 80, 1.85, "チームワーク");});
+$("buy-spin").addEventListener("click", function () { buy("spin", 90, 1.9, "回すスピード");});
+$("buy-jump").addEventListener("click", function () { buy("jump", 90, 1.9, "飛ぶスピード");});
+(function () {
+var btns = document.querySelectorAll(".tempo-btn");
+for (var i = 0; i < btns.length; i++) {
+btns[i].addEventListener("click", function () {
+if (S.run) return;
+S.tempo = this.getAttribute("data-tempo");
+beep(700, 0.05, "triangle", 0.04);
+render();
+});
+}
+})();
+
+/* スマホ用タブ切替（PCではCSS側で全パネル表示のため見た目に影響しない） */
+function showPanel(name) {
+var panels = document.querySelectorAll(".panel");
+for (var i = 0; i < panels.length; i++)
+panels[i].classList.toggle("active", panels[i].id === "panel-" + name);
+var tabs = document.querySelectorAll("#mobile-tabs button");
+for (var j = 0; j < tabs.length; j++)
+tabs[j].classList.toggle("active", tabs[j].getAttribute("data-tab") === name);
+window.scrollTo(0, 0);
+}
+(function () {
+var tabs = document.querySelectorAll("#mobile-tabs button");
+for (var i = 0; i < tabs.length; i++) {
+tabs[i].addEventListener("click", function () {
+showPanel(this.getAttribute("data-tab"));
+beep(660, 0.04, "triangle", 0.03);
+});
+}
+})();
+$("buy-recruit").addEventListener("click", function () {
+var c = recruitCost();
+if (S.money < c || S.members >= memberCap() || S.run) return;
+S.money -= c; S.members++;
+sndGood();
+log("勧誘成功！新入部員が1人増えて <b>" + S.members + "人</b> になった。");
+render();
+});
+
+$("btn-practice").addEventListener("click", function () { startRun("practice");});
+$("gacha-1").addEventListener("click", function () { pullGacha(1);});
+$("gacha-10").addEventListener("click", function () { pullGacha(10);});
+$("btn-challenge").addEventListener("click", function () { startRun("challenge");});
+$("btn-daily").addEventListener("click", function () { startRun("daily");});
+el.btnBank.addEventListener("click", function () { if (S.run &&!S.run.finished) endRun("bank");});
+el.btnStop.addEventListener("click", function () {
+if (!S.run || S.run.finished) return;
+endRun(S.run.mode === "practice"? "stop": "stop");
+});
+$("r-close").addEventListener("click", function () { el.overlay.classList.remove("open");});
+$("r-copy").addEventListener("click", function () {
+var btn = this;
+function done() { btn.textContent = "コピーした！"; setTimeout(function () { btn.textContent = "結果テキストをコピー";}, 1600);}
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(lastShareText).then(done, done);
+} else { done();}
+});
+$("sound-btn").addEventListener("click", function () {
+S.sound =!S.sound;
+this.textContent = "音：" + (S.sound? "ON": "OFF");
+saveGame();
+});
+$("club-name").addEventListener("input", render);
+
+/* ================= オートセーブ（localStorage） ================= */
+var SAVE_KEY = "naganawa-bu-save-v1";
+function todayKey() { var d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();}
+function defaultState() {
+return {
+money: 100, diamonds: 0, aces: {}, pitySR: 0, pitySSR: 0, members: 1,
+lv: { len: 1, str: 1, mus: 1, team: 1, spin: 1, jump: 1 },
+best: 0, totalJumps: 0, goalsDone: {}, dailyBest: 0, dailyKey: todayKey(),
+sound: true, tempo: "normal", club: "長縄部"
+};
+}
+function saveGame() {
+try {
+var d = {
+money: S.money, diamonds: S.diamonds, aces: S.aces, pitySR: S.pitySR, pitySSR: S.pitySSR,
+members: S.members, lv: S.lv, best: S.best, totalJumps: S.totalJumps,
+goalsDone: S.goalsDone, dailyBest: S.dailyBest, dailyKey: todayKey(),
+sound: S.sound, tempo: S.tempo, club: clubName()
+};
+localStorage.setItem(SAVE_KEY, JSON.stringify(d));
+} catch (e) { /* 保存できない環境でもゲームは続行 */ }
+}
+function loadGame() {
+var raw;
+try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+if (!raw) return false;
+try {
+var d = JSON.parse(raw);
+if (!d || typeof d !== "object") return false;
+function num(v, fb) { return (typeof v === "number" && isFinite(v) && v >= 0)? v: fb;}
+S.money = num(d.money, S.money);
+S.diamonds = num(d.diamonds, S.diamonds);
+S.pitySR = num(d.pitySR, 0);
+S.pitySSR = num(d.pitySSR, 0);
+S.members = Math.max(1, Math.floor(num(d.members, 1)));
+S.best = num(d.best, 0);
+S.totalJumps = num(d.totalJumps, 0);
+if (d.lv) ["len", "str", "mus", "team", "spin", "jump"].forEach(function (k) {
+S.lv[k] = Math.max(1, Math.floor(num(d.lv[k], 1)));
+});
+if (d.aces && typeof d.aces === "object") {
+ACES.forEach(function (a) {
+var lv = Math.floor(num(d.aces[a.id], 0));
+if (lv > 0) S.aces[a.id] = Math.min(ACE_MAX_LV, lv);
+});
+}
+if (d.goalsDone && typeof d.goalsDone === "object") {
+GOALS.forEach(function (g, i) { if (d.goalsDone[i]) S.goalsDone[i] = true; });
+}
+// 今日の挑戦のベストは日付が変わっていたらリセット
+S.dailyBest = (d.dailyKey === todayKey())? num(d.dailyBest, 0): 0;
+S.sound = d.sound !== false;
+if (d.tempo === "slow" || d.tempo === "normal" || d.tempo === "fast") S.tempo = d.tempo;
+if (typeof d.club === "string" && d.club) $("club-name").value = d.club.slice(0, 12);
+$("sound-btn").textContent = "音：" + (S.sound? "ON": "OFF");
+return true;
+} catch (e) { return false; }
+}
+function resetGame() {
+try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* noop */ }
+var d = defaultState();
+S.money = d.money; S.diamonds = d.diamonds; S.aces = d.aces;
+S.pitySR = d.pitySR; S.pitySSR = d.pitySSR; S.members = d.members;
+S.lv = d.lv; S.best = d.best; S.totalJumps = d.totalJumps;
+S.goalsDone = d.goalsDone; S.dailyBest = d.dailyBest;
+S.sound = d.sound; S.tempo = d.tempo; S.run = null;
+$("club-name").value = d.club;
+$("sound-btn").textContent = "音：ON";
+el.overlay.classList.remove("open");
+$("reset-overlay").classList.remove("open");
+$("gacha-results").innerHTML = "";
+$("gacha-share").style.display = "none";
+el.logList.innerHTML = "";
+finishRunUI();
+log("📣 校内放送：長縄部、新年度スタート！飛べるのはまず <b>1人</b> から。練習で部費を貯めよう。");
+setMsg("グラウンドで長縄の練習中。さあ、回し始めよう！", "");
+saveGame();
+render();
+}
+$("reset-btn").addEventListener("click", function () {
+if (S.run) return; // 挑戦中はリセットしない
+$("reset-overlay").classList.add("open");
+});
+$("reset-cancel").addEventListener("click", function () {
+$("reset-overlay").classList.remove("open");
+});
+$("reset-go").addEventListener("click", function () { resetGame(); });
+window.addEventListener("pagehide", saveGame);
+
+/* ================= 初期化 ================= */
+var hadSave = loadGame();
+T3 = init3D();
+if (T3) { cv.style.display = "none"; }
+else { document.getElementById("gl").style.display = "none"; }
+el.dailyCond.innerHTML = DAILY.dateLabel + "：<span>" + DAILY.people + "人</span>／" + DAILY.condLabel;
+if (hadSave) log("💾 セーブデータを読み込んだ。<b>前回の続き</b>から再開できる（進行状況は自動で保存される）。");
+log("📣 校内放送：長縄部、活動開始！飛べるのはまず <b>1人</b> から。練習で部費を貯めよう。");
+log("テンポは3種類から選べる。挑戦中は25回ごとに縄が速くなるので、後半ほど目が離せない。");
+log("最初はスタミナも少なくてすぐバテる。筋力を上げると長く回せるようになる。");
+log("記録挑戦で人気を上げると、もっと仲間が集まる。");
+log("記録挑戦の好記録・目標達成・今日の挑戦で <b>💎ダイヤ</b> がもらえる。ダイヤは「ガチャ」タブでエース部員ガチャに使える。");
+render();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
