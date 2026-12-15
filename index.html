@@ -393,6 +393,76 @@ font-size: 14px; font-weight: 800; line-height: 1.25; padding: 6px 2px;
 .r-actions a,.r-actions button { min-height: 50px;}
 }
 
+/* ===== タイトル画面 ===== */
+#title-screen {
+position: fixed; inset: 0; z-index: 120;
+display: flex; align-items: center; justify-content: center;
+padding: 16px 14px max(env(safe-area-inset-bottom, 0px), 16px);
+background: linear-gradient(180deg, rgba(126,196,238,.42) 0%, rgba(223,243,253,.30) 52%, rgba(201,141,78,.42) 100%);
+overflow: hidden;
+}
+#title-screen.hidden { display: none; }
+body.title-open { overflow: hidden; }
+.title-inner {
+width: 100%; max-width: 540px; text-align: center;
+background: var(--card); border: 1px solid var(--line); border-radius: 26px;
+box-shadow: 0 16px 44px rgba(13,26,38,.28);
+padding: 26px 20px 20px;
+max-height: calc(100dvh - 32px); overflow-y: auto;
+}
+.title-kicker {
+display: inline-block; background: var(--navy); color: #fff;
+font-size: 12px; font-weight: 800; letter-spacing: .08em;
+border-radius: 99px; padding: 4px 13px; margin-bottom: 10px;
+}
+.title-logo {
+margin: 0; font-size: clamp(40px, 11vw, 64px); font-weight: 800;
+line-height: 1.12; letter-spacing: .02em; color: var(--ink);
+}
+.title-logo .accent { color: var(--accent); }
+.title-rope { display: block; margin: 8px auto 2px; width: min(300px, 78%); height: auto; }
+.title-tagline {
+margin: 8px auto 14px; font-size: 14px; line-height: 1.65; color: var(--ink2);
+max-width: 420px; font-weight: 700;
+}
+.title-club {
+font-size: 13px; font-weight: 800; color: var(--ink2); margin-bottom: 10px;
+}
+.title-club b { color: var(--ink); font-size: 15px; }
+.title-stats {
+display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 0 0 16px;
+}
+.title-stat {
+background: var(--card2); border: 1px solid var(--line); border-radius: 13px; padding: 8px 4px 7px;
+}
+.title-stat span { display: block; font-size: 10.5px; font-weight: 700; color: var(--ink2); letter-spacing: .03em; }
+.title-stat strong { display: block; font-size: 17px; font-weight: 800; line-height: 1.3; white-space: nowrap; }
+.title-stat strong small { font-size: 11px; color: var(--ink2); font-weight: 700; }
+#title-start-btn {
+width: 100%; min-height: 66px; border: none; border-radius: 16px;
+background: var(--accent); color: #fff; font-size: 21px; font-weight: 800;
+box-shadow: 0 6px 18px rgba(240,115,0,.35); letter-spacing: .03em; padding: 14px 10px;
+}
+#title-start-btn:active { transform: scale(.985); }
+.title-note { margin: 10px 0 0; font-size: 12px; line-height: 1.6; color: var(--ink2); font-weight: 700; }
+@media (prefers-color-scheme: dark) {
+#title-screen { background: linear-gradient(180deg, rgba(15,22,29,.62) 0%, rgba(15,22,29,.48) 55%, rgba(60,38,16,.62) 100%); }
+}
+@media (max-width: 640px) {
+#title-screen { padding: 10px 10px max(env(safe-area-inset-bottom, 0px), 12px); align-items: center; }
+.title-inner { padding: 20px 14px 14px; border-radius: 22px; max-height: calc(100dvh - 20px); }
+.title-logo { font-size: clamp(36px, 12.5vw, 50px); }
+.title-tagline { font-size: 13px; margin: 6px auto 10px; }
+.title-stats { gap: 5px; margin-bottom: 12px; }
+.title-stat strong { font-size: 15px; }
+#title-start-btn { min-height: 62px; font-size: 20px; }
+.title-note { font-size: 11.5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+.title-rope path { stroke-dasharray: 320; stroke-dashoffset: 320; animation: ropeDraw 1.1s ease-out .15s forwards; }
+@keyframes ropeDraw { to { stroke-dashoffset: 0; } }
+}
+
 /* ===== セーブ・リセット ===== */
 .save-zone { text-align: center; margin-top: 2px; }
 .reset-btn {
@@ -405,6 +475,24 @@ border-radius: 9px; padding: 6px 14px; font-size: 12.5px; font-weight: 700; min-
 </style>
 </head>
 <body>
+<!-- タイトル画面（開いたら最初に表示／背後ではグラウンドの3Dステージが動いている） -->
+<div id="title-screen" role="dialog" aria-label="タイトル画面">
+<div class="title-inner">
+<span class="title-kicker">みんなで跳ぼう！</span>
+<h1 class="title-logo">長縄部<br /><span class="accent">シミュレーション</span></h1>
+<svg class="title-rope" viewBox="0 0 300 28" aria-hidden="true" focusable="false"><path d="M6 8 Q 150 34 294 8" fill="none" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round" /></svg>
+<p class="title-tagline">飛べるのは1人から。練習で部費を貯めて仲間を増やし、テンポを上げて、みんなで記録に挑もう。</p>
+<div class="title-club">部活名：<b id="title-club-name">長縄部</b></div>
+<div class="title-stats">
+<div class="title-stat"><span>部員</span><strong><span id="title-members">1</span><small> 人</small></strong></div>
+<div class="title-stat"><span>自己ベスト</span><strong><span id="title-best">0</span><small> 回</small></strong></div>
+<div class="title-stat"><span>部費</span><strong>¥<span id="title-money">100</span></strong></div>
+<div class="title-stat"><span>ダイヤ</span><strong>💎<span id="title-dia">0</span></strong></div>
+</div>
+<button id="title-start-btn" type="button">はじめから</button>
+<p class="title-note" id="title-note">進行状況は自動で保存されます</p>
+</div>
+</div>
 <div class="wrap">
 
 <!-- ステータス -->
@@ -1889,6 +1977,37 @@ $("reset-overlay").classList.remove("open");
 $("reset-go").addEventListener("click", function () { resetGame(); });
 window.addEventListener("pagehide", saveGame);
 
+/* ================= タイトル画面 ================= */
+function hasProgress() {
+// セーブがあっても初期状態のままなら「はじめから」扱いにする
+if (S.members !== 1 || S.best > 0 || S.diamonds > 0 || S.totalJumps > 0) return true;
+if (S.money !== 100) return true;
+if (goalsCleared() > 0) return true;
+for (var k in S.lv) if (S.lv[k] > 1) return true;
+for (var a in S.aces) if (S.aces[a] > 0) return true;
+return false;
+}
+function setupTitleScreen(hadSave) {
+var cont = hadSave && hasProgress();
+$("title-members").textContent = S.members;
+$("title-best").textContent = S.best;
+$("title-money").textContent = fmt(S.money);
+$("title-dia").textContent = S.diamonds;
+$("title-club-name").textContent = clubName();
+$("title-start-btn").textContent = cont? "つづきから はじめる": "はじめから";
+$("title-note").textContent = cont
+? "オートセーブされたデータがあります。進行状況は自動で保存されます"
+: "進行状況は自動で保存されます。次に開いたときは「つづきから」遊べます";
+document.body.classList.add("title-open");
+$("title-start-btn").addEventListener("click", function () {
+$("title-screen").classList.add("hidden");
+document.body.classList.remove("title-open");
+showPanel("play");
+window.scrollTo(0, 0);
+sndGood();
+});
+}
+
 /* ================= 初期化 ================= */
 var hadSave = loadGame();
 T3 = init3D();
@@ -1902,6 +2021,7 @@ log("最初はスタミナも少なくてすぐバテる。筋力を上げると
 log("記録挑戦で人気を上げると、もっと仲間が集まる。");
 log("記録挑戦の好記録・目標達成・今日の挑戦で <b>💎ダイヤ</b> がもらえる。ダイヤは「ガチャ」タブでエース部員ガチャに使える。");
 render();
+setupTitleScreen(hadSave);
 requestAnimationFrame(frame);
 </script>
 </body>
